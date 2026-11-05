@@ -1,0 +1,34 @@
+{
+  "searchKey": "CDG|FRA|2026-11-19|1|ECONOMY|RUB|NONSTOP",
+  "requestId": "4b462bc3-a993-45c8-8f89-efd7fd76dc83",
+  "fetchedAt": "2026-11-05T00:00:00Z",
+  "providerObservedAt": null,
+  "source": "SerpApi / Google Flights",
+  "flights": [
+    {
+      "flightId": "078801330867d9c3de5b333b3ceeb6da4c96ae3edc21f1be784310d39ce30805",
+      "flightNumber": "AF123",
+      "airline": "Air France",
+      "origin": {
+        "iata": "CDG",
+        "city": "Париж",
+        "timezone": "Europe/Paris"
+      },
+      "destination": {
+        "iata": "FRA",
+        "city": "Франкфурт",
+        "timezone": "Europe/Berlin"
+      },
+      "departureUtc": "2026-11-19T09:00:00Z",
+      "arrivalUtc": "2026-11-19T10:30:00Z",
+      "durationMinutes": 90,
+      "priceMinor": 1234500,
+      "currency": "RUB",
+      "baggage": null,
+      "fetchedAt": "2026-11-05T00:00:00Z",
+      "providerObservedAt": null,
+      "source": "SerpApi / Google Flights"
+    }
+  ],
+  "rejectedCount": 0
+}

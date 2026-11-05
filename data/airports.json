@@ -1,0 +1,23 @@
+[
+ {"iata":"CDG","city":"Париж","timezone":"Europe/Paris"},
+ {"iata":"FRA","city":"Франкфурт","timezone":"Europe/Berlin"},
+ {"iata":"LHR","city":"Лондон","timezone":"Europe/London"},
+ {"iata":"AMS","city":"Амстердам","timezone":"Europe/Amsterdam"},
+ {"iata":"MAD","city":"Мадрид","timezone":"Europe/Madrid"},
+ {"iata":"BCN","city":"Барселона","timezone":"Europe/Madrid"},
+ {"iata":"FCO","city":"Рим","timezone":"Europe/Rome"},
+ {"iata":"MUC","city":"Мюнхен","timezone":"Europe/Berlin"},
+ {"iata":"VIE","city":"Вена","timezone":"Europe/Vienna"},
+ {"iata":"ZRH","city":"Цюрих","timezone":"Europe/Zurich"},
+ {"iata":"IST","city":"Стамбул","timezone":"Europe/Istanbul"},
+ {"iata":"DXB","city":"Дубай","timezone":"Asia/Dubai"},
+ {"iata":"DOH","city":"Доха","timezone":"Asia/Qatar"},
+ {"iata":"JFK","city":"Нью-Йорк","timezone":"America/New_York"},
+ {"iata":"LAX","city":"Лос-Анджелес","timezone":"America/Los_Angeles"},
+ {"iata":"SIN","city":"Сингапур","timezone":"Asia/Singapore"},
+ {"iata":"HND","city":"Токио","timezone":"Asia/Tokyo"},
+ {"iata":"SVO","city":"Москва · Шереметьево","timezone":"Europe/Moscow"},
+ {"iata":"DME","city":"Москва · Домодедово","timezone":"Europe/Moscow"},
+ {"iata":"LED","city":"Санкт-Петербург","timezone":"Europe/Moscow"},
+ {"iata":"AER","city":"Сочи","timezone":"Europe/Moscow"}
+]
