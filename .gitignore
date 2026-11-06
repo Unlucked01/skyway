@@ -1,15 +1,24 @@
+# Secrets
+local.properties
 .env
 .env.*
 !.env.example
-.venv/
-__pycache__/
-*.egg-info/
-.pytest_cache/
+
+# Android / Gradle
 .gradle/
 .kotlin/
-local.properties
 **/build/
-*.sqlite*
-.superpowers/
+*.apk
+*.aab
+captures/
+
+# Xcode (ios/.gitignore covers ios-specific files)
+xcuserdata/
+DerivedData/
+*.xcuserstate
+
+# IDE / OS
 .idea/
+*.iml
+.vscode/
 .DS_Store

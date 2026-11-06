@@ -1,21 +1,21 @@
 # SkyWay iOS (SwiftUI, Cupertino)
 
-iOS twin of the Android app in `app/`: same features, same data rules, same QR format. SwiftUI, iOS 18, Swift 6 language mode with complete strict concurrency, MVVM + UDF in MVI shape, SwiftData as the single source of truth.
+iOS-версия Android-приложения из `app/`: те же функции, те же правила работы с данными, тот же формат QR. SwiftUI, iOS 18, Swift 6 со строгой проверкой конкурентности, MVVM + UDF в форме MVI, SwiftData как единственный источник правды.
 
-## Requirements
+## Требования
 
-- Xcode 16.3 (iOS 18 SDK), an iOS 18 simulator (checked on iPhone 16 Pro).
-- [XcodeGen](https://github.com/yonaskolb/XcodeGen) only to regenerate the project after adding files: `brew install xcodegen`, then `xcodegen generate` in `ios/`. The generated `SkyWay.xcodeproj` is checked in, so plain Xcode is enough to build.
+- Xcode 16.3 (iOS 18 SDK) и симулятор iOS 18 (проверено на iPhone 16 Pro).
+- [XcodeGen](https://github.com/yonaskolb/XcodeGen) нужен только для пересборки проекта после добавления файлов: `brew install xcodegen`, затем `xcodegen generate` в `ios/`. Сгенерированный `SkyWay.xcodeproj` лежит в репозитории, для сборки хватает Xcode.
 
-## SerpApi key
+## Ключ SerpApi
 
-1. `cp Config/Secrets.example.xcconfig Config/Secrets.xcconfig` (the copy is gitignored).
-2. Put the key there: `SERPAPI_API_KEY = …`.
-3. Rebuild. The value goes `Secrets.xcconfig → Info.plist (SerpApiApiKey) → Bundle`.
+1. `cp Config/Secrets.example.xcconfig Config/Secrets.xcconfig` (копия в `.gitignore`).
+2. Вписать ключ: `SERPAPI_API_KEY = …`.
+3. Пересобрать. Значение идёт по цепочке `Secrets.xcconfig → Info.plist (SerpApiApiKey) → Bundle`.
 
-Without a key the app works on cached data; a search shows "Ключ SerpApi не задан…" and makes no network call. Cache TTL is 15 minutes, a forced refresh (pull to refresh, ↻) is allowed once per 15 seconds, as on Android.
+Без ключа приложение работает на сохранённых данных, а поиск показывает «Ключ SerpApi не задан…» и не ходит в сеть. Кэш живёт 15 минут, принудительное обновление (потянуть вниз, ↻) — не чаще раза в 15 секунд, как на Android.
 
-## Build, run, test
+## Сборка, запуск, тесты
 
 ```sh
 cd ios
@@ -23,49 +23,55 @@ xcodebuild -scheme SkyWay -destination 'platform=iOS Simulator,name=iPhone 16 Pr
 xcodebuild -scheme SkyWay -destination 'platform=iOS Simulator,name=iPhone 16 Pro' test
 ```
 
-- `SkyWay` scheme: the app, the Live Activity widget extension and 71 unit tests (Swift Testing).
-- `SkyWayTour` scheme: an XCUITest tour that drives every screen on demo data and writes screenshots. It swipes, opens system sheets, picks a photo and handles permission prompts, which `simctl` alone cannot do:
+- Схема `SkyWay`: приложение, расширение Live Activity и 71 модульный тест (Swift Testing).
+- Схема `SkyWayTour`: UI-экскурсия на XCUITest. Проходит все экраны на демо-данных и снимает скриншоты: свайпает, открывает системные шторки, выбирает фото и отвечает на запросы разрешений — средствами `simctl` этого не сделать.
 
 ```sh
 TEST_RUNNER_SCREENSHOT_DIR=$PWD/../docs/verification/screenshots/ios \
 xcodebuild -scheme SkyWayTour -destination 'platform=iOS Simulator,name=iPhone 16 Pro' test
-# dark pass: xcrun simctl ui booted appearance dark and add TEST_RUNNER_SCREENSHOT_SUFFIX=-dark
+# тёмная тема: xcrun simctl ui booted appearance dark и TEST_RUNNER_SCREENSHOT_SUFFIX=-dark
 ```
 
-Before the tour, add the trip card exported by the app to Photos (the unit test `exportedTripCardDecodesBackToTheTrip` writes it when `TEST_RUNNER_SKYWAY_EXPORT_DIR` is set): `xcrun simctl addmedia booted skyway-CDG-FRA-AF123.png`.
+Перед экскурсией добавьте в «Фото» карточку поездки, экспортированную приложением: её пишет модульный тест `exportedTripCardDecodesBackToTheTrip`, если задан `TEST_RUNNER_SKYWAY_EXPORT_DIR`. Затем `xcrun simctl addmedia booted skyway-CDG-FRA-AF123.png`.
 
-## Demo data (debug builds only)
+## Демо-данные (только Debug)
 
-No SerpApi key is needed to see every screen. Launch arguments, compiled only into Debug (`SkyWay/Debug/`):
+Ключ SerpApi не нужен, чтобы увидеть все экраны. Аргументы запуска компилируются только в Debug (`SkyWay/Debug/`):
 
-- `-seedDemo` replaces the store with demo flights, favourites and trips. Every flight's source is "Демо-данные (debug-сборка)", shown under the flight details.
-- `-seedCountdown` also adds a trip departing in ~3 h, which starts the Live Activity.
-- `-noTrips` seeds flights without trips, so the first save shows the notification permission prompt.
-- `-stallNetwork` makes the network never answer, to show the loading skeletons.
-- `-open <url>` handles a link at launch without the system "Open in" prompt; `skyway://debug/<screen>` opens `results`, `flight`, `uncached`, `trip`, `imported-trip`, `favorites`, `trips`, `scanner`, `settings`, `airport`.
-- `-scanFile <path>` feeds an image file through the scanner's photo-import event.
+- `-seedDemo` — заменяет базу демо-рейсами, избранным и поездками. Источник у всех рейсов — «Демо-данные (debug-сборка)», он виден на экране рейса.
+- `-seedCountdown` — добавляет поездку с вылетом примерно через 3 часа, она запускает Live Activity.
+- `-noTrips` — рейсы без поездок, чтобы первое сохранение показало запрос разрешения на уведомления.
+- `-stallNetwork` — сеть никогда не отвечает, видны скелетоны загрузки.
+- `-open <url>` — открывает ссылку при запуске без системного вопроса «Открыть в…»; `skyway://debug/<экран>` ведёт на `results`, `flight`, `uncached`, `trip`, `imported-trip`, `favorites`, `trips`, `scanner`, `settings`, `airport`.
+- `-scanFile <путь>` — отдаёт файл картинки в сканер как импорт фото.
 
 ```sh
 xcrun simctl launch booted ru.skyway.app -seedDemo -open skyway://debug/flight
-xcrun simctl openurl booted skyway://trip/48f28d31-2f91-44ad-91cc-c833d87bbdb2   # real deep link, demo trip from QR
+xcrun simctl openurl booted skyway://trip/48f28d31-2f91-44ad-91cc-c833d87bbdb2   # настоящая ссылка на демо-поездку из QR
 ```
 
-A Release build contains none of this (checked: no demo strings in the binary).
+В Release ничего из этого нет: в бинарнике проверено отсутствие демо-строк.
 
-## Layout
+## Устройство проекта
 
-- `SkyWay/App` — `SkyWayApp` (scene, theme, deep links, quick actions), `RootView` (TabView + one `NavigationStack(path:)` per tab), `Router`, `AppContainer` (manual DI).
-- `SkyWay/Model` — domain models, `TripCodec` (QR format v1), `Instant`/`LocalDay` time helpers, formatting.
-- `SkyWay/Data/Remote` — SerpApi DTOs, mapper (ported from Android), network data source, errors.
-- `SkyWay/Data/Local` — SwiftData schema mirroring Room, `LocalStore` (one transaction per write, observable reads).
-- `SkyWay/Data/Repository` — airport, flight, trip, settings repositories (protocols + implementations).
-- `SkyWay/Data/Reminders` — `ReminderPlanner` (pure), notifications and Live Activity scheduler.
-- `SkyWay/System` — QR rendering/reading, trip PNG, calendar editor, camera scanner, screen brightness.
-- `SkyWay/UI/<Screen>` — `XViewModel` + `XRoute` (stateful container) + `XScreen(state:send:)` with previews.
-- `Shared` — `DepartureActivityAttributes`, used by the app and the widget.
-- `SkyWayWidgets` — Live Activity UI (Lock Screen, Dynamic Island).
-- `SkyWayTests`, `SkyWayUITests` — unit tests and the screenshot tour.
+- `SkyWay/App` — `SkyWayApp` (сцена, тема, ссылки, быстрые действия), `RootView` (TabView и свой `NavigationStack(path:)` на каждой вкладке), `Router`, `AppContainer` (ручное внедрение зависимостей).
+- `SkyWay/Model` — модели, `TripCodec` (формат QR v1), работа со временем, форматирование.
+- `SkyWay/Data/Remote` — DTO SerpApi, маппер (перенесён с Android), сетевой источник, ошибки.
+- `SkyWay/Data/Local` — схема SwiftData по образцу Room, `LocalStore` (одна транзакция на запись, наблюдаемое чтение).
+- `SkyWay/Data/Repository` — репозитории аэропортов, рейсов, поездок и настроек (протоколы и реализации).
+- `SkyWay/Data/Reminders` — `ReminderPlanner` (чистая функция), уведомления и запуск Live Activity.
+- `SkyWay/System` — рисование и чтение QR, PNG поездки, редактор события календаря, сканер камеры, яркость экрана.
+- `SkyWay/UI/<Экран>` — `XViewModel` + `XRoute` (контейнер с состоянием) + `XScreen(state:send:)` с превью.
+- `Shared` — `DepartureActivityAttributes`, общие для приложения и виджета.
+- `SkyWayWidgets` — интерфейс Live Activity (экран блокировки, Dynamic Island).
+- `SkyWayTests`, `SkyWayUITests` — модульные тесты и экскурсия со скриншотами.
 
-## Cross-platform QR
+## QR между платформами
 
-`TripCodec` writes the same bytes as Android: keys in the same order, kotlinx-style compact JSON and escaping, SHA-256 flight id over the same canonical array. Tests check byte equality with `contracts/fixtures/trip-qr-payload.txt`, re-encode a payload decoded from a QR rendered by the Android app (`trip-qr-android.txt`) to identical bytes, and read that Android QR image (`android-trip-qr.png`) on iOS. Android → iOS is covered end to end by those tests. iOS → Android rests on the identical payload bytes; it was not run on an Android device here. One difference to keep in mind: ZXing on Android writes a UTF-8 ECI marker, CoreImage does not, so the Android reader has to treat the iOS QR's bytes as UTF-8 (ML Kit's charset guess does this for valid UTF-8 with Cyrillic text).
+`TripCodec` пишет те же байты, что и Android: тот же порядок ключей, компактный JSON и экранирование как в kotlinx, SHA-256 идентификатор рейса по тому же каноническому массиву. Тесты проверяют:
+
+- побайтовое совпадение с `contracts/fixtures/trip-qr-payload.txt`;
+- повторное кодирование QR, сгенерированного Android-приложением (`trip-qr-android.txt`), в те же байты;
+- чтение на iOS самой картинки этого QR (`android-trip-qr.png`).
+
+Направление Android → iOS покрыто этими тестами целиком. iOS → Android опирается на одинаковые байты и на реальном Android-устройстве не проверялось. Нюанс: ZXing на Android пишет маркер UTF-8 (ECI), CoreImage — нет, поэтому Android-сканер должен прочитать байты iOS-кода как UTF-8. ML Kit угадывает кодировку правильно для корректного UTF-8 с кириллицей.
