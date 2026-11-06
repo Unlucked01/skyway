@@ -27,7 +27,21 @@
       "baggage": null,
       "fetchedAt": "2026-11-05T00:00:00Z",
       "providerObservedAt": null,
-      "source": "SerpApi / Google Flights"
+      "source": "SerpApi / Google Flights",
+      "airlineLogo": "https://www.gstatic.com/flights/airline_logos/70px/AF.png",
+      "airplane": "Airbus A320",
+      "legroom": "76 cm",
+      "travelClass": "Economy",
+      "amenities": [
+        "Average legroom (76 cm)",
+        "In-seat USB outlet",
+        "Carbon emissions estimate: 61 kg"
+      ],
+      "carbonEmissions": {
+        "thisFlightGrams": 61000,
+        "typicalForRouteGrams": 66000,
+        "differencePercent": -8
+      }
     }
   ],
   "rejectedCount": 0

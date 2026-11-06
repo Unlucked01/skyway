@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Window background before Compose draws: M3 surface for seed #415F91. -->
+    <color name="skyway_surface">#FFF9F9FF</color>
+    <!-- Launcher icon and splash: primary of the seed scheme. -->
+    <color name="ic_launcher_background">#FF415F91</color>
+    <color name="shortcut_background">#FFD6E3FF</color>
+    <color name="shortcut_foreground">#FF284777</color>
+</resources>

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Static launcher shortcuts; the deep links are handled by the NavHost. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_scan"
+        android:shortcutId="scan_qr"
+        android:shortcutLongLabel="@string/shortcut_scan_long"
+        android:shortcutShortLabel="@string/shortcut_scan_short">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="skyway://scanner"
+            android:targetClass="ru.skyway.app.MainActivity"
+            android:targetPackage="ru.skyway.app" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_trips"
+        android:shortcutId="my_trips"
+        android:shortcutLongLabel="@string/shortcut_trips_long"
+        android:shortcutShortLabel="@string/shortcut_trips_short">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="skyway://trips"
+            android:targetClass="ru.skyway.app.MainActivity"
+            android:targetPackage="ru.skyway.app" />
+    </shortcut>
+</shortcuts>

@@ -1,0 +1,695 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 2,
+    "identityHash": "a740b5667290cf16e2a56bfa7690a786",
+    "entities": [
+      {
+        "tableName": "airports",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`iata` TEXT NOT NULL, `city` TEXT NOT NULL, `timezone` TEXT NOT NULL, PRIMARY KEY(`iata`))",
+        "fields": [
+          {
+            "fieldPath": "iata",
+            "columnName": "iata",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "city",
+            "columnName": "city",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "timezone",
+            "columnName": "timezone",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "iata"
+          ]
+        }
+      },
+      {
+        "tableName": "flights",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`flightId` TEXT NOT NULL, `flightNumber` TEXT NOT NULL, `airline` TEXT NOT NULL, `originIata` TEXT NOT NULL, `destinationIata` TEXT NOT NULL, `departureUtc` TEXT NOT NULL, `arrivalUtc` TEXT NOT NULL, `durationMinutes` INTEGER NOT NULL, `priceMinor` INTEGER NOT NULL, `currency` TEXT NOT NULL, `baggage` TEXT, `fetchedAt` TEXT NOT NULL, `providerObservedAt` TEXT, `source` TEXT NOT NULL, `airlineLogo` TEXT, `airplane` TEXT, `legroom` TEXT, `travelClass` TEXT, `carbonThisFlightGrams` INTEGER, `carbonTypicalGrams` INTEGER, `carbonDifferencePercent` INTEGER, PRIMARY KEY(`flightId`), FOREIGN KEY(`originIata`) REFERENCES `airports`(`iata`) ON UPDATE NO ACTION ON DELETE NO ACTION , FOREIGN KEY(`destinationIata`) REFERENCES `airports`(`iata`) ON UPDATE NO ACTION ON DELETE NO ACTION )",
+        "fields": [
+          {
+            "fieldPath": "flightId",
+            "columnName": "flightId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "flightNumber",
+            "columnName": "flightNumber",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "airline",
+            "columnName": "airline",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "originIata",
+            "columnName": "originIata",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "destinationIata",
+            "columnName": "destinationIata",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "departureUtc",
+            "columnName": "departureUtc",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "arrivalUtc",
+            "columnName": "arrivalUtc",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "durationMinutes",
+            "columnName": "durationMinutes",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "priceMinor",
+            "columnName": "priceMinor",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "currency",
+            "columnName": "currency",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "baggage",
+            "columnName": "baggage",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "fetchedAt",
+            "columnName": "fetchedAt",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "providerObservedAt",
+            "columnName": "providerObservedAt",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "source",
+            "columnName": "source",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "airlineLogo",
+            "columnName": "airlineLogo",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "airplane",
+            "columnName": "airplane",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "legroom",
+            "columnName": "legroom",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "travelClass",
+            "columnName": "travelClass",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "carbonThisFlightGrams",
+            "columnName": "carbonThisFlightGrams",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "carbonTypicalGrams",
+            "columnName": "carbonTypicalGrams",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "carbonDifferencePercent",
+            "columnName": "carbonDifferencePercent",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "flightId"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_flights_originIata",
+            "unique": false,
+            "columnNames": [
+              "originIata"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_flights_originIata` ON `${TABLE_NAME}` (`originIata`)"
+          },
+          {
+            "name": "index_flights_destinationIata",
+            "unique": false,
+            "columnNames": [
+              "destinationIata"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_flights_destinationIata` ON `${TABLE_NAME}` (`destinationIata`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "airports",
+            "onDelete": "NO ACTION",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "originIata"
+            ],
+            "referencedColumns": [
+              "iata"
+            ]
+          },
+          {
+            "table": "airports",
+            "onDelete": "NO ACTION",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "destinationIata"
+            ],
+            "referencedColumns": [
+              "iata"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "flight_amenities",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`flightId` TEXT NOT NULL, `position` INTEGER NOT NULL, `text` TEXT NOT NULL, PRIMARY KEY(`flightId`, `position`), FOREIGN KEY(`flightId`) REFERENCES `flights`(`flightId`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "flightId",
+            "columnName": "flightId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "position",
+            "columnName": "position",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "text",
+            "columnName": "text",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "flightId",
+            "position"
+          ]
+        },
+        "foreignKeys": [
+          {
+            "table": "flights",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "flightId"
+            ],
+            "referencedColumns": [
+              "flightId"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "searches",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`searchKey` TEXT NOT NULL, `originIata` TEXT NOT NULL, `destinationIata` TEXT NOT NULL, `date` TEXT NOT NULL, `fetchedAt` TEXT NOT NULL, `rejectedCount` INTEGER NOT NULL, `lowestPriceMinor` INTEGER, `priceLevel` TEXT, `typicalLowMinor` INTEGER, `typicalHighMinor` INTEGER, PRIMARY KEY(`searchKey`), FOREIGN KEY(`originIata`) REFERENCES `airports`(`iata`) ON UPDATE NO ACTION ON DELETE NO ACTION , FOREIGN KEY(`destinationIata`) REFERENCES `airports`(`iata`) ON UPDATE NO ACTION ON DELETE NO ACTION )",
+        "fields": [
+          {
+            "fieldPath": "searchKey",
+            "columnName": "searchKey",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "originIata",
+            "columnName": "originIata",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "destinationIata",
+            "columnName": "destinationIata",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "date",
+            "columnName": "date",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fetchedAt",
+            "columnName": "fetchedAt",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "rejectedCount",
+            "columnName": "rejectedCount",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lowestPriceMinor",
+            "columnName": "lowestPriceMinor",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "priceLevel",
+            "columnName": "priceLevel",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "typicalLowMinor",
+            "columnName": "typicalLowMinor",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "typicalHighMinor",
+            "columnName": "typicalHighMinor",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "searchKey"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_searches_originIata",
+            "unique": false,
+            "columnNames": [
+              "originIata"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_searches_originIata` ON `${TABLE_NAME}` (`originIata`)"
+          },
+          {
+            "name": "index_searches_destinationIata",
+            "unique": false,
+            "columnNames": [
+              "destinationIata"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_searches_destinationIata` ON `${TABLE_NAME}` (`destinationIata`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "airports",
+            "onDelete": "NO ACTION",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "originIata"
+            ],
+            "referencedColumns": [
+              "iata"
+            ]
+          },
+          {
+            "table": "airports",
+            "onDelete": "NO ACTION",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "destinationIata"
+            ],
+            "referencedColumns": [
+              "iata"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "search_results",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`searchKey` TEXT NOT NULL, `flightId` TEXT NOT NULL, `position` INTEGER NOT NULL, PRIMARY KEY(`searchKey`, `flightId`), FOREIGN KEY(`searchKey`) REFERENCES `searches`(`searchKey`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`flightId`) REFERENCES `flights`(`flightId`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "searchKey",
+            "columnName": "searchKey",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "flightId",
+            "columnName": "flightId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "position",
+            "columnName": "position",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "searchKey",
+            "flightId"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_search_results_flightId",
+            "unique": false,
+            "columnNames": [
+              "flightId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_search_results_flightId` ON `${TABLE_NAME}` (`flightId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "searches",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "searchKey"
+            ],
+            "referencedColumns": [
+              "searchKey"
+            ]
+          },
+          {
+            "table": "flights",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "flightId"
+            ],
+            "referencedColumns": [
+              "flightId"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "price_history",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`searchKey` TEXT NOT NULL, `epochSecond` INTEGER NOT NULL, `priceMinor` INTEGER NOT NULL, PRIMARY KEY(`searchKey`, `epochSecond`), FOREIGN KEY(`searchKey`) REFERENCES `searches`(`searchKey`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "searchKey",
+            "columnName": "searchKey",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "epochSecond",
+            "columnName": "epochSecond",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "priceMinor",
+            "columnName": "priceMinor",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "searchKey",
+            "epochSecond"
+          ]
+        },
+        "foreignKeys": [
+          {
+            "table": "searches",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "searchKey"
+            ],
+            "referencedColumns": [
+              "searchKey"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "favorites",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`flightId` TEXT NOT NULL, `addedAt` TEXT NOT NULL, PRIMARY KEY(`flightId`), FOREIGN KEY(`flightId`) REFERENCES `flights`(`flightId`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "flightId",
+            "columnName": "flightId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "addedAt",
+            "columnName": "addedAt",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "flightId"
+          ]
+        },
+        "foreignKeys": [
+          {
+            "table": "flights",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "flightId"
+            ],
+            "referencedColumns": [
+              "flightId"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "trips",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`tripId` TEXT NOT NULL, `flightId` TEXT NOT NULL, `flightNumber` TEXT NOT NULL, `airline` TEXT NOT NULL, `originIata` TEXT NOT NULL, `originCity` TEXT NOT NULL, `originTimezone` TEXT NOT NULL, `destinationIata` TEXT NOT NULL, `destinationCity` TEXT NOT NULL, `destinationTimezone` TEXT NOT NULL, `departureUtc` TEXT NOT NULL, `arrivalUtc` TEXT NOT NULL, `durationMinutes` INTEGER NOT NULL, `priceMinor` INTEGER NOT NULL, `currency` TEXT NOT NULL, `baggage` TEXT, `fetchedAt` TEXT NOT NULL, `providerObservedAt` TEXT, `source` TEXT NOT NULL, `airlineLogo` TEXT, `airplane` TEXT, `legroom` TEXT, `travelClass` TEXT, `createdAt` TEXT NOT NULL, `importSource` TEXT NOT NULL, PRIMARY KEY(`tripId`))",
+        "fields": [
+          {
+            "fieldPath": "tripId",
+            "columnName": "tripId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "flightId",
+            "columnName": "flightId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "flightNumber",
+            "columnName": "flightNumber",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "airline",
+            "columnName": "airline",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "originIata",
+            "columnName": "originIata",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "originCity",
+            "columnName": "originCity",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "originTimezone",
+            "columnName": "originTimezone",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "destinationIata",
+            "columnName": "destinationIata",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "destinationCity",
+            "columnName": "destinationCity",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "destinationTimezone",
+            "columnName": "destinationTimezone",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "departureUtc",
+            "columnName": "departureUtc",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "arrivalUtc",
+            "columnName": "arrivalUtc",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "durationMinutes",
+            "columnName": "durationMinutes",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "priceMinor",
+            "columnName": "priceMinor",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "currency",
+            "columnName": "currency",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "baggage",
+            "columnName": "baggage",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "fetchedAt",
+            "columnName": "fetchedAt",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "providerObservedAt",
+            "columnName": "providerObservedAt",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "source",
+            "columnName": "source",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "airlineLogo",
+            "columnName": "airlineLogo",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "airplane",
+            "columnName": "airplane",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "legroom",
+            "columnName": "legroom",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "travelClass",
+            "columnName": "travelClass",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "createdAt",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "importSource",
+            "columnName": "importSource",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "tripId"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_trips_flightId",
+            "unique": true,
+            "columnNames": [
+              "flightId"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_trips_flightId` ON `${TABLE_NAME}` (`flightId`)"
+          },
+          {
+            "name": "index_trips_departureUtc",
+            "unique": false,
+            "columnNames": [
+              "departureUtc"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_trips_departureUtc` ON `${TABLE_NAME}` (`departureUtc`)"
+          }
+        ]
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'a740b5667290cf16e2a56bfa7690a786')"
+    ]
+  }
+}

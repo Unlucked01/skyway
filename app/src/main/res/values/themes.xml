@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- DayNight equivalent of Theme.Material3.DayNight.NoActionBar without the MDC dependency:
+         colours come from Compose (SkyWayTheme); this only sets the pre-Compose window. -->
+    <style name="Theme.SkyWay" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/skyway_surface</item>
+    </style>
+
+    <!-- Splash Screen API: shown until theme settings are read from DataStore. -->
+    <style name="Theme.SkyWay.Starting" parent="Theme.SplashScreen.IconBackground">
+        <item name="windowSplashScreenBackground">@color/skyway_surface</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="windowSplashScreenIconBackgroundColor">@color/ic_launcher_background</item>
+        <item name="postSplashScreenTheme">@style/Theme.SkyWay</item>
+    </style>
+</resources>

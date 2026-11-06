@@ -1,0 +1,130 @@
+{
+  "search_metadata": {
+    "status": "Success"
+  },
+  "search_parameters": {
+    "engine": "google_flights",
+    "departure_id": "CDG",
+    "arrival_id": "FRA",
+    "outbound_date": "2026-11-19",
+    "currency": "RUB",
+    "type": "2",
+    "stops": "1"
+  },
+  "best_flights": [
+    {
+      "price": 15000,
+      "total_duration": 90,
+      "flights": [
+        {
+          "departure_airport": {
+            "id": "CDG",
+            "name": "Paris Charles de Gaulle Airport",
+            "time": "2026-11-19 10:00"
+          },
+          "arrival_airport": {
+            "id": "FRA",
+            "name": "Frankfurt Airport",
+            "time": "2026-11-19 11:30"
+          },
+          "duration": 90,
+          "airline": "Air France",
+          "flight_number": "AF 123"
+        }
+      ]
+    }
+  ],
+  "other_flights": [
+    {
+      "price": 12345,
+      "total_duration": 90,
+      "flights": [
+        {
+          "departure_airport": {
+            "id": "CDG",
+            "name": "Paris Charles de Gaulle Airport",
+            "time": "2026-11-19 10:00"
+          },
+          "arrival_airport": {
+            "id": "FRA",
+            "name": "Frankfurt Airport",
+            "time": "2026-11-19 11:30"
+          },
+          "duration": 90,
+          "airline": "Air France",
+          "flight_number": "AF 123",
+          "airplane": "Airbus A320",
+          "legroom": "76 cm",
+          "travel_class": "Economy",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/AF.png",
+          "extensions": [
+            "Average legroom (76 cm)",
+            "In-seat USB outlet",
+            "Carbon emissions estimate: 61 kg"
+          ]
+        }
+      ],
+      "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/AF.png",
+      "carbon_emissions": {
+        "this_flight": 61000,
+        "typical_for_this_route": 66000,
+        "difference_percent": -8
+      },
+      "type": "One way"
+    },
+    {
+      "price": 9000,
+      "total_duration": 240,
+      "flights": [
+        {
+          "departure_airport": {
+            "id": "CDG",
+            "time": "2026-11-19 07:00"
+          },
+          "arrival_airport": {
+            "id": "AMS",
+            "time": "2026-11-19 08:20"
+          },
+          "duration": 80,
+          "airline": "KLM",
+          "flight_number": "KL 1234"
+        },
+        {
+          "departure_airport": {
+            "id": "AMS",
+            "time": "2026-11-19 09:30"
+          },
+          "arrival_airport": {
+            "id": "FRA",
+            "time": "2026-11-19 11:00"
+          },
+          "duration": 90,
+          "airline": "KLM",
+          "flight_number": "KL 1777"
+        }
+      ]
+    }
+  ],
+  "price_insights": {
+    "lowest_price": 12345,
+    "price_level": "low",
+    "typical_price_range": [
+      13000,
+      19000
+    ],
+    "price_history": [
+      [
+        1793836800,
+        15000
+      ],
+      [
+        1793923200,
+        13990
+      ],
+      [
+        1794009600,
+        12345
+      ]
+    ]
+  }
+}
