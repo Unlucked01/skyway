@@ -155,3 +155,85 @@
 - Устройство (`app/src/androidTest/…`, 8 тестов): сохранение из избранного и пересоздание Activity, свайп-удаление и «Отменить», экспорт PNG → ML Kit, сканер без разрешения камеры; `StateScreenshots` снимает состояния, недоступные без ключа и камеры (скелетоны, лист «Найдена поездка» в тёмной теме).
 
 Живой поиск требует ключа SerpApi в `local.properties`. Без ключа экраны показываются на демо-данных debug-сборки, явно подписанных как демо.
+
+---
+
+# iOS (SwiftUI, Cupertino)
+
+Вторая платформа того же приложения: `ios/` (сборка и запуск — `ios/README.md`). Пути ниже относительно `ios/SkyWay/`. Скриншоты — `docs/verification/screenshots/ios/` (светлая тема и `*-dark.png`), их снимает UI-тест `ios/SkyWayUITests/ScreenshotTour.swift`. Источник правды по UI — утверждённые макеты `Ios*.dc.html`: копирайт перенесён дословно.
+
+## 1. Cupertino: требования, компоненты, сверка с макетами
+
+- Токены макетов → цвета: `UI/Theme/Assets.xcassets` (светлый и тёмный вариант: `AccentColor` = `--tint`, `TintInk`, `TintFill`, `ButtonFill`, `Label2`, `Purple*`, `Green*`, `RedInk`, `DeleteFill`, `Skeleton*`), `UI/Theme/Palette.swift`. Токены, совпадающие с системными (`--bg`, `--cell`, `--sep`, `--fill`, `--l3`), взяты системными цветами, поэтому сами светлеют в листах (elevated). Цвет кнопки проверен по пикселю: `#3B6FC2` в обеих темах.
+- Логотип — текст «Sky**Way**» с подкрашенным «Way» (`Wordmark` в `UI/Components/Components.swift`), иконка приложения — самолёт на синем.
+- Компоненты по макетам:
+  - большие заголовки (`navigationTitle` + `.large`) на «Поездках», «Избранном», «Сканере»; на «Поиске» — словесный знак;
+  - inset grouped `List`: «Поездки», «Избранное», «Поездка + QR», «Настройки», выбор аэропорта; plain `List` на «Выдаче» (тихая выдача без CO₂ и инсайтов цены, как просили);
+  - `Picker(.segmented)` — сортировка (Дешевле/Быстрее/Раньше) и тема (Система/Светлая/Тёмная);
+  - `DatePicker(.compact)` — системный календарь поверх подписи «пт, 20 нояб» (`UI/Search/SearchScreen.swift`);
+  - `.searchable` в листе `.sheet` + `.presentationDetents` — выбор аэропорта (`UI/Search/AirportPickerSheet.swift`); лист «Найдена поездка» (`UI/Scanner/ScannerScreen.swift`);
+  - `.refreshable` на выдаче, `.swipeActions` (деструктивное «Удалить») на «Поездках» и «Избранном», `.alert` подтверждения сохранения, `.confirmationDialog` удаления;
+  - `.redacted(.placeholder)` + перелив (`Shimmer`) — скелетоны выдачи; `ContentUnavailableView` — пустые состояния и ошибки;
+  - `.sensoryFeedback` — сердечко, найденный QR (`.success`), смена мест, выбор акцента; `.contentTransition(.numericText())` — цена и счётчик рейсов; `.symbolEffect(.replace)` у сердечка.
+- Анимации из ключевых кадров макетов (cubic-bezier(.2,.8,.2,1), 0,4–0,6 с): ступенчатое появление (`StaggeredAppear`), поворот «поменять местами», «pop» сердечка, рост линии маршрута (горизонтальной и вертикальной) и пульс точки прилёта, появление QR, «дыхание» рамки сканера, бегущая линия и зелёная рамка при найденном коде.
+- Состояния экранов в `XState`: загрузка, контент, пусто, ошибка; у каждого `XScreen` есть `#Preview` светлый и тёмный на фейковом состоянии (`UI/Components/PreviewData.swift`).
+- Сверка с макетами — по снимкам: `search`, `airport-picker`, `results`, `results-loading`, `results-error`, `flight`, `trips`, `trips-swipe`, `trips-undo`, `trip`, `trip-imported`, `scanner`, `scanner-found`, `settings`, `favorites` (+ `-dark`). Отличия от макетов:
+  - иконки таб-бара — системные SF Symbols (выбранная вкладка залита, как принято в iOS), а не контурные из макета;
+  - аватар авиакомпании красится по чётности `String.hashCode()` как на Android, поэтому AF — фиолетовый, LH — синий (в макете наоборот);
+  - в листе аэропортов системный `.searchable` прячет строку «Отмена / Откуда» при наборе; подпись под городом — «Аэропорт CDG», потому что в справочнике нет названий аэропортов;
+  - карточка «Ближайшая» на «Поездках» — строка inset grouped списка (скругление системное, а не 16 pt);
+  - уведомления «Отменить» и сообщения — собственный тост (в iOS нет snackbar), экрана «Избранное» в макетах нет, он собран в том же стиле.
+
+## 2. Навигация
+
+- `App/RootView.swift`: `TabView` (Поиск / Избранное / Поездки / Сканер; `magnifyingglass`, `heart`, `suitcase`, `qrcode.viewfinder`), у каждой вкладки свой `NavigationStack(path:)`; маршруты — `enum Route` (`results`, `flight`, `trip`, `settings`, `accentPicker`) и `navigationDestination(for: Route.self)`.
+- `App/Router.swift`: пути вкладок хранятся отдельно, поэтому переключение вкладок сохраняет стек; день в ленте дат заменяет верх стека (`replaceTop`), а не наслаивает выдачи.
+- Zoom-переходы iOS 18: `matchedTransitionSource` на строке выдачи/избранного и строке/карточке поездки, `.navigationTransition(.zoom)` на «Рейсе» и «Поездке».
+- Deep link `skyway://trip/{id}` через `.onOpenURL` (схема в Info.plist); его же открывает нажатие на напоминание и на Live Activity. Демонстрация: `xcrun simctl openurl booted skyway://trip/48f28d31-2f91-44ad-91cc-c833d87bbdb2` (снимок `trip-imported`).
+- Быстрые действия на иконке (`UIApplicationShortcutItems`: «Сканировать QR», «Мои поездки»): `AppDelegate` + `SceneDelegate` передают тип действия в `Router.handleQuickAction`, который только переключает вкладку и не кладёт deep link поверх «Поиска» (ошибка, которую ловили на Android). Снимки `quick-actions`, `quick-action-trips`; тест `deepLinksAndQuickActionsSwitchTabs`.
+- На «Рейсе» и «Поездке» таб-бар скрыт (`.toolbar(.hidden, for: .tabBar)`), как в макетах.
+
+## 3. Локальная БД как SSOT
+
+- Схема SwiftData повторяет Room: `Data/Local/Entities.swift` — `AirportEntity`, `FlightEntity`, `FlightAmenityEntity`, `SearchEntity`, `SearchResultEntity` (позиция в выдаче), `PriceHistoryEntity`, `FavoriteEntity`, `TripEntity` (снимок цены, `importSource`, уникальные `tripId` и `flightId`, индекс по `departureUtc`). Связи «родитель → дети» с каскадным удалением; аэропорты — по коду IATA, как FK-колонки Room.
+- `Data/Local/LocalStore.swift`: каждая запись — одна транзакция с одним `save()`; `observe { fetch }` отдаёт `AsyncStream` и перечитывает данные после каждой записи (аналог инвалидации Room для `Flow`).
+- Поток: `Data/Remote/FlightNetworkDataSource.swift` → `SerpApiMapper.swift` → `Data/Repository/FlightRepository.swift` (`refresh` пишет в SwiftData одним `applySearch`, `observe*` читают только SwiftData) → ViewModel → UI. UI никогда не обращается к сети.
+- Нормализация SerpApi портирована с Android: только прямые рейсы, RUB, проверка маршрута и даты, местное время → UTC через пояса аэропортов с разрешением DST по длительности, дедупликация до самой дешёвой цены, подсчёт отброшенных строк, «богатые» поля необязательны.
+- Кэш 15 минут и пауза 15 секунд перед принудительным обновлением; ошибки источника — те же русские сообщения (`FlightSourceError.swift`), пустой ключ — «Ключ SerpApi не задан…» без сетевого запроса.
+- Свайп + «Отменить» через SSOT: `TripsEvent.delete` → `TripRepository.deleteTrip` (SwiftData, отмена напоминаний) → список обновляется подпиской; «Отменить» → `restoreTrip`. Так же «Избранное». Снимки `trips-swipe`, `trips-undo`, `trips-restored`.
+- «Очистить кэш поиска» удаляет поиски и рейсы, кроме избранных; поездки — снимки и остаются.
+
+## 4. Системные ресурсы
+
+- Камера и разрешение: `System/CameraScanner.swift` — VisionKit `DataScannerViewController` только для QR, `NSCameraUsageDescription`; состояния: не спрашивали → «Разрешить камеру», отказ → объяснение и «Открыть настройки» (`UIApplication.openSettingsURLString`), нет камеры (симулятор) → только выбор изображения (снимок `scanner`).
+- Импорт из галереи: `PhotosPicker` (`.photosPicker`) → `VisionQrImageReader` (`System/QRCode.swift`, Vision `VNDetectBarcodesRequest`, запасной путь CoreImage для симулятора). Демонстрация целиком на симуляторе: PNG, отрисованный приложением, добавлен в «Фото» через `simctl addmedia` → «Выбрать изображение» → лист «Найдена поездка» → «Добавить в поездки» (снимки `scanner-photo-picker`, `scanner-found`, `scanner-imported`).
+- Поделиться и размещение данных: `System/TripImage.swift` — карточка маршрута с QR (`CIQRCodeGenerator`, коррекция M) рисуется `ImageRenderer`; `ShareLink` с `Transferable` пишет PNG в `Caches/exports` (чистится через 7 дней) — снимок `trip-share-sheet`; «Сохранить PNG» — `.fileExporter`, пользователь выбирает место. БД SwiftData — в Application Support, настройки — `UserDefaults`/`@AppStorage`.
+- Календарь: `System/CalendarEventEditor.swift` — `EKEventEditViewController` с заполненным событием рейса. С iOS 17 этот экран работает вне процесса и не требует доступа к календарю; ключ `NSCalendarsWriteOnlyAccessUsageDescription` есть в Info.plist.
+- Яркость: на экране QR `.onAppear` запоминает `UIScreen.brightness` и ставит 1.0, `.onDisappear` и уход в фон (`scenePhase`) возвращают прежнее значение (`System/ScreenBrightness.swift`).
+- Уведомления: разрешение спрашивается только после первой сохранённой или импортированной поездки (`SaveResult.saved(isFirstTrip:)` → эффект `requestNotificationPermission`; снимок `notification-permission`). `SystemReminderScheduler` ставит напоминание за сутки до вылета и снимает его при удалении. Правила — чистая функция `Data/Reminders/ReminderPlanner.swift`, порт с Android, с тестами.
+- Live Activity (аналог Live Updates Android 16): extension `ios/SkyWayWidgets/DepartureLiveActivity.swift` (экран блокировки и Dynamic Island: маршрут, время, `Text(timerInterval:)`, прогресс за 6 ч). Запускается при сохранении/импорте поездки, вылетающей в ближайшие 6 часов, и при возвращении приложения в активное состояние; в debug-сборке — пункт «Запустить Live Activity» на экране поездки и аргумент `-seedCountdown`. Снимок `live-activity-island` (обратный отсчёт в Dynamic Island).
+
+## Дополнительные требования
+
+- MVVM + UDF в форме MVI на каждом экране: `@Observable @MainActor final class XViewModel` с одним неизменяемым `state: XState` (struct или enum Loading/Content/Empty), единственный вход `func send(_ event: XEvent)`, одноразовые эффекты `XEffect` (навигация, тост, «Отменить», экспорт файла, календарь, запрос уведомлений, тактильный отклик) через `AsyncStream`, который `XRoute` читает в `.task`. Буфер эффектов — `UI/Components/EffectChannel.swift` (как `Channel(BUFFERED)`: эффект не теряется, пока экран не подписан).
+- Разделение stateful / stateless: `XRoute` владеет ViewModel, подписками, разрешениями, системными листами и яркостью; `XScreen(state:send:)` ничего не хранит, кроме чисто визуального состояния, и имеет `#Preview`. Слот-API: `ScannerScreen(… cameraContent:)`, `InfoRow(…, value:)`, `CellGroup { }`.
+- DI: `App/AppContainer.swift` создаёт хранилище, репозитории (протоколы + реализации SwiftData) и системные сервисы, фабрики ViewModel.
+- Аналоги Compose:
+  - `remember` / `rememberSaveable` → `@State` (открытый лист аэропортов, обороты кнопки «поменять», флаг диалога удаления, состояние анимаций);
+  - `collectAsStateWithLifecycle` + `stateIn(WhileSubscribed)` → `.task { await viewModel.start() }`: подписки на `AsyncStream` живут, пока экран виден, и отменяются вместе с задачей;
+  - `LaunchedEffect` → `.task` (эффекты, загрузка), `.onChange(of:)` (выбор фото, фаза сцены, внешний запрос открыть лист);
+  - `DisposableEffect` → `.onAppear` / `.onDisappear` (яркость, остановка камеры), `dismantleUIViewController` у сканера;
+  - `derivedStateOf` → вычисляемые свойства (`matches` в листе аэропортов, `bestFlightId`, `isInitialLoading` в состоянии).
+- Перерисовка: Observation отслеживает чтение `viewModel.state` по свойствам, поэтому `XRoute` перерисовывается только при смене состояния; списки идут по стабильным `id` (`flightId`, `tripId`, IATA), и SwiftUI анимирует только вставленную или удалённую строку.
+
+## Кроссплатформенный QR
+
+- `Model/TripCodec.swift` побайтно совместим с Android: тот же порядок ключей, компактный JSON и экранирование как у kotlinx, тот же SHA-256 `flightId`.
+- Тесты: `TripCodecTests.encodingIsByteIdenticalToAndroid` (байты = `contracts/fixtures/trip-qr-payload.txt`), `androidPayloadImportsAndReencodesToSameBytes` (payload, считанный с QR из Android-скриншота, `trip-qr-android.txt`), `androidQrImageIsReadByVision` (сама картинка `android-trip-qr.png`).
+- Итог: QR с Android импортируется на iOS (проверено тестами); обратное направление опирается на те же байты, но на Android-устройстве с iOS-QR не проверялось.
+
+## Демо-данные и тесты (iOS)
+
+- Только debug-сборка (`Debug/DemoData.swift`, `Debug/DebugLinks.swift`): `-seedDemo`, `-seedCountdown`, `-noTrips`, `-stallNetwork`, `-open <url>`, `-scanFile <path>`; источник рейсов — «Демо-данные (debug-сборка)». В Release-бинарнике этих строк нет.
+- Unit-тесты (Swift Testing, 71): `SerpApiMapperTests` (фикстура, rich-поля есть/нет/сломаны, DST, ошибки), `TripCodecTests`, `RepositoryTests` (SwiftData в памяти: TTL, пауза, офлайн, соседние даты, очистка кэша, снимок поездки, импорт, напоминания, «Отменить»), `ViewModelTests` (Search, Results, FlightDetails, Trips, Scanner, Favorites, Settings на фейковых репозиториях), `ReminderPlannerTests`, `FormattingTests` (склонения, даты, удобства, deep links и ярлыки).
+- UI-тур (`SkyWayTour`, 8 сценариев): снимает все экраны в обеих темах, свайп и «Отменить», лист «Поделиться», выбор фото и импорт QR, запрос уведомлений, Live Activity, быстрые действия.

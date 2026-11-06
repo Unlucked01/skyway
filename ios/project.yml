@@ -1,0 +1,146 @@
+name: SkyWay
+options:
+  bundleIdPrefix: ru.skyway
+  deploymentTarget:
+    iOS: "18.0"
+  developmentLanguage: ru
+  createIntermediateGroups: true
+  groupSortPosition: top
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    IPHONEOS_DEPLOYMENT_TARGET: "18.0"
+    TARGETED_DEVICE_FAMILY: "1"
+    CODE_SIGN_STYLE: Automatic
+    CODE_SIGN_IDENTITY: "-"
+    DEVELOPMENT_TEAM: ""
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  SkyWay:
+    type: application
+    platform: iOS
+    configFiles:
+      Debug: Config/App.xcconfig
+      Release: Config/App.xcconfig
+    sources:
+      - path: SkyWay
+      - path: Shared
+      - path: ../data/airports.json
+        buildPhase: resources
+    dependencies:
+      - target: SkyWayWidgets
+        embed: true
+        codeSign: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ru.skyway.app
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: SkyWay/Info.plist
+    info:
+      path: SkyWay/Info.plist
+      properties:
+        CFBundleDisplayName: SkyWay
+        CFBundleDevelopmentRegion: ru
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSRequiresIPhoneOS: true
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        SerpApiApiKey: $(SERPAPI_API_KEY)
+        NSCameraUsageDescription: Камера нужна только для сканирования QR SkyWay. Снимки не сохраняются и никуда не отправляются.
+        NSCalendarsWriteOnlyAccessUsageDescription: SkyWay добавляет в календарь событие рейса, который вы сохранили.
+        NSPhotoLibraryAddUsageDescription: SkyWay сохраняет картинку поездки с QR-кодом.
+        NSSupportsLiveActivities: true
+        CFBundleURLTypes:
+          - CFBundleURLName: ru.skyway.app
+            CFBundleURLSchemes: [skyway]
+        UIApplicationShortcutItems:
+          - UIApplicationShortcutItemType: ru.skyway.app.scan
+            UIApplicationShortcutItemTitle: Сканировать QR
+            UIApplicationShortcutItemIconSymbolName: qrcode.viewfinder
+          - UIApplicationShortcutItemType: ru.skyway.app.trips
+            UIApplicationShortcutItemTitle: Мои поездки
+            UIApplicationShortcutItemIconSymbolName: suitcase
+  SkyWayWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: SkyWayWidgets
+      - path: Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ru.skyway.app.widgets
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: SkyWayWidgets/Info.plist
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+    info:
+      path: SkyWayWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: SkyWay
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+  SkyWayTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: SkyWayTests
+      - path: ../contracts/fixtures
+        buildPhase: resources
+    dependencies:
+      - target: SkyWay
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ru.skyway.app.tests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/SkyWay.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/SkyWay
+        BUNDLE_LOADER: $(TEST_HOST)
+  SkyWayUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: SkyWayUITests
+    dependencies:
+      - target: SkyWay
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ru.skyway.app.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: SkyWay
+schemes:
+  # Screenshot tour for docs/verification (UI test, drives gestures and system sheets).
+  SkyWayTour:
+    build:
+      targets:
+        SkyWay: all
+        SkyWayUITests: [test]
+    test:
+      config: Debug
+      targets:
+        - SkyWayUITests
+  SkyWay:
+    build:
+      targets:
+        SkyWay: all
+        SkyWayTests: [test]
+    run:
+      config: Debug
+      commandLineArguments:
+        "-seedDemo": false
+    test:
+      config: Debug
+      targets:
+        - SkyWayTests
+    archive:
+      config: Release
