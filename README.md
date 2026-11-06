@@ -102,3 +102,7 @@ xcodebuild -scheme SkyWay -destination 'platform=iOS Simulator,name=iPhone 16 Pr
 - [Карта лабораторных: требование → файлы → демонстрация](docs/verification/labs.md)
 - [Результаты приёмки](docs/verification/acceptance.md)
 - [Исходная спецификация и план](docs/history/)
+
+## Лицензия
+
+[MIT](LICENSE). Данные о рейсах принадлежат их источникам (Google Flights через SerpApi) и используются по условиям SerpApi.
