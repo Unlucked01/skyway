@@ -19,15 +19,28 @@ Roles execute sequentially in the main chat as required by supplied AGENTS.md.
 
 Ruling: Task 1 live probe deferred at user's request; implement probe and continue all independent work. Cost: live provider mapping and coverage remain unverified until key supplied.
 
-## Progress
-- [ ] 1 Provider probe (live pending)
-- [ ] 2 Contracts / normalization
-- [ ] 3 Backend
-- [ ] 4 Android / Room
-- [ ] 5 Repository
-- [ ] 6 UI / navigation
-- [ ] 7 Trips / codec
-- [ ] 8 Theme / effects
-- [ ] 9 Scanner
-- [ ] 10 Sharing
-- [ ] 11 Acceptance
+## Progress — 2026-11-06
+- [ ] 1 Provider probe: CLI и тесты готовы; живой запрос отложен пользователем до подключения ключа.
+- [x] 2 Contracts / normalization: JSON Schema, общие fixtures, нормализатор.
+- [x] 3 Backend: proxy, ошибки, постоянная SQLite-квота, отсутствие автоматических повторов.
+- [x] 4 Android / Room: проект, схема БД, транзакции, Flow.
+- [x] 5 Repository: TTL 899/900, force/cooldown, сохранение данных при ошибке.
+- [x] 6 UI / navigation: минималистичный Material 3, четыре раздела, детали.
+- [x] 7 Trips / codec: снимки, уникальность, конфликт, ограниченный QR JSON.
+- [x] 8 Theme / effects: DataStore, remember, LaunchedEffect, DisposableEffect, SideEffect.
+- [x] 9 Scanner: CameraX/ML Kit, Activity Result API, stateless ScannerScreen.
+- [x] 10 Sharing: PNG, FileProvider, ACTION_SEND, импорт изображения.
+- [ ] 11 Acceptance: автоматическая проверка и матрица готовы; live/физические сценарии остаются PENDING.
+
+## Implementation and review notes
+Работа выполнена последовательно в основном чате, включая самостоятельную проверку кода; независимый review-агент не запускался согласно AGENTS.md. Небольшие модели и экраны объединены в файлы по слоям вместо отдельного файла для каждой сущности из плана. Автотесты сгруппированы по контракту, репозиторию и пользовательскому сценарию; это не утверждение выполнения каждого ручного шага плана.
+
+При проверке исправлены:
+- несогласованная длительность рейса при QR round-trip;
+- падение Navigation после Room-транзакции: навигация явно переводится на Main.immediate;
+- область debug cleartext ограничена локальными адресами без поддоменов;
+- неоднозначные сообщения об ошибках API и отсутствие retryAfter в UI;
+- чрезмерная высота нижних вкладок при fontScale 2.0;
+- отмена image picker восстанавливает ранее запущенный сканер.
+
+Доказательства и оставшиеся проверки: [acceptance.md](../../verification/acceptance.md). Настоящие предложения не подменяются тестовыми. Production APK не содержит fixtures.

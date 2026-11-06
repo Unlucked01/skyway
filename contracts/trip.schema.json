@@ -1,0 +1,133 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "description": "Compact UTF-8 payload <=2048 bytes. Byte lengths, canonical ID and timezone/timestamp consistency also enforced by TripCodec.",
+  "properties": {
+    "flightId": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "flightNumber": {
+      "type": "string",
+      "pattern": "^[A-Z0-9]{2,16}$"
+    },
+    "airline": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 96,
+      "description": "Additional semantic maximum: 96 UTF-8 bytes; no controls."
+    },
+    "origin": {
+      "$ref": "#/$defs/Airport"
+    },
+    "destination": {
+      "$ref": "#/$defs/Airport"
+    },
+    "departureUtc": {
+      "title": "Departureutc",
+      "type": "string"
+    },
+    "arrivalUtc": {
+      "title": "Arrivalutc",
+      "type": "string"
+    },
+    "priceMinor": {
+      "maximum": 999999999999,
+      "minimum": 0,
+      "title": "Priceminor",
+      "type": "integer"
+    },
+    "currency": {
+      "const": "RUB",
+      "default": "RUB",
+      "title": "Currency",
+      "type": "string"
+    },
+    "baggage": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Baggage"
+    },
+    "fetchedAt": {
+      "title": "Fetchedat",
+      "type": "string"
+    },
+    "providerObservedAt": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Providerobservedat"
+    },
+    "type": {
+      "const": "skyway-saved-flight"
+    },
+    "version": {
+      "const": 1
+    },
+    "tripId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "flightId",
+    "flightNumber",
+    "airline",
+    "origin",
+    "destination",
+    "departureUtc",
+    "arrivalUtc",
+    "priceMinor",
+    "currency",
+    "baggage",
+    "fetchedAt",
+    "providerObservedAt",
+    "type",
+    "version",
+    "tripId",
+    "createdAt"
+  ],
+  "$defs": {
+    "Airport": {
+      "properties": {
+        "iata": {
+          "title": "Iata",
+          "type": "string"
+        },
+        "city": {
+          "title": "City",
+          "type": "string"
+        },
+        "timezone": {
+          "title": "Timezone",
+          "type": "string"
+        }
+      },
+      "required": [
+        "iata",
+        "city",
+        "timezone"
+      ],
+      "title": "Airport",
+      "type": "object"
+    }
+  }
+}

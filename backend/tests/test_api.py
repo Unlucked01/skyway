@@ -28,3 +28,13 @@ def test_rate_limit_preserved(tmp_path):
         r=c.get('/api/flights',params=dict(origin='CDG',destination='FRA',date='2030-01-01'))
         assert r.status_code==429
         assert r.json()['error']['retryAfterSeconds']==31
+
+def test_timeout_and_auth_do_not_expose_secret(tmp_path):
+    for kind in ('timeout','auth','invalid'):
+        def handle(request):
+            if kind=='timeout': raise httpx.ReadTimeout('secret in url',request=request)
+            return httpx.Response(401 if kind=='auth' else 200,text='broken json')
+        with TestClient(create_app(Settings(api_key='secret',quota_path=str(tmp_path/kind)),httpx.MockTransport(handle))) as c:
+            r=c.get('/api/flights',params=dict(origin='CDG',destination='FRA',date='2030-01-01'))
+            assert r.status_code in (502,503)
+            assert 'secret' not in r.text

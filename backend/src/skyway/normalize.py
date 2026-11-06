@@ -53,7 +53,7 @@ def normalize(raw: dict, query: SearchQuery, fetched_at: datetime) -> SearchResp
             local=f["departure_airport"]["time"]
             if local[:10] != str(query.date): raise ValueError("date mismatch")
             duration=f["duration"]
-            if type(duration) is not int or duration<=0: raise ValueError("duration")
+            if type(duration) is not int or not 1<=duration<=10080: raise ValueError("duration")
             pairs=[(d,a) for d in candidates(local,origin.timezone)
                    for a in candidates(f["arrival_airport"]["time"],dest.timezone)
                    if (a-d).total_seconds()==duration*60]
