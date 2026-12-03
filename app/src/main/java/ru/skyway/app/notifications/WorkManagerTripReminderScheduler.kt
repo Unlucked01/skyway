@@ -15,6 +15,7 @@ import java.util.concurrent.TimeUnit
 /** One-time works per trip, all tagged with the trip id so deletion cancels them together. */
 class WorkManagerTripReminderScheduler(
     context: Context,
+    private val notifications: DepartureNotificationDisplayer = AndroidDepartureNotificationDisplayer(context),
     private val now: () -> Instant = Instant::now,
 ) : TripReminderScheduler {
     private val appContext = context.applicationContext
@@ -32,7 +33,7 @@ class WorkManagerTripReminderScheduler(
 
     override fun cancel(tripId: String) {
         workManager.cancelAllWorkByTag(tag(tripId))
-        DepartureNotifications.cancel(appContext, tripId)
+        notifications.cancel(tripId)
     }
 
     private fun enqueue(tripId: String, name: String, kind: String, at: Instant, now: Instant) {

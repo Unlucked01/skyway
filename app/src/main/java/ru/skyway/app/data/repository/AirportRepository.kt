@@ -1,5 +1,6 @@
 package ru.skyway.app.data.repository
 
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -21,6 +22,7 @@ interface AirportRepository {
 
 class RoomAirportRepository(
     private val dao: AirportDao,
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val loadSeed: () -> List<Airport>,
 ) : AirportRepository {
     private val seedLock = Mutex()
@@ -43,7 +45,7 @@ class RoomAirportRepository(
         if (seeded) return
         seedLock.withLock {
             if (seeded) return
-            val airports = withContext(Dispatchers.IO) { loadSeed() }
+            val airports = withContext(ioDispatcher) { loadSeed() }
             dao.upsert(airports.map { it.toEntity() })
             seeded = true
         }

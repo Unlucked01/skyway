@@ -51,7 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import ru.skyway.app.data.settings.ThemeMode
+import ru.skyway.app.model.ThemeMode
 import ru.skyway.app.model.SearchQuery
 import ru.skyway.app.model.compactRubles
 import ru.skyway.app.model.deviceLocalTime
@@ -60,8 +60,6 @@ import ru.skyway.app.model.shortWeekday
 import ru.skyway.app.model.weekdayDayMonth
 import ru.skyway.app.ui.common.ObserveAsEvents
 import ru.skyway.app.ui.common.SkeletonBlock
-import ru.skyway.app.ui.common.entrance
-import ru.skyway.app.ui.common.rememberEntranceClock
 import ru.skyway.app.ui.common.rememberShimmerBrush
 import ru.skyway.app.ui.components.EmptyState
 import ru.skyway.app.ui.components.FlightRow
@@ -218,10 +216,9 @@ private fun Caption(text: String) {
 
 @Composable
 private fun FlightList(state: ResultsUiState, onEvent: (ResultsEvent) -> Unit) {
-    val entrance = rememberEntranceClock()
     val best = state.bestFlightId
     LazyColumn(Modifier.fillMaxSize()) {
-        itemsIndexed(state.flights, key = { _, flight -> flight.flightId }) { index, flight ->
+        itemsIndexed(state.flights, key = { _, flight -> flight.flightId }) { _, flight ->
             val isFavorite = flight.flightId in state.favoriteIds
             FlightRow(
                 flight = flight,
@@ -230,9 +227,7 @@ private fun FlightList(state: ResultsUiState, onEvent: (ResultsEvent) -> Unit) {
                 onClick = { onEvent(ResultsEvent.FlightClicked(flight.flightId)) },
                 onToggleFavorite = { onEvent(ResultsEvent.ToggleFavorite(flight.flightId, !isFavorite)) },
                 // Sorting re-orders with an item placement animation.
-                modifier = Modifier
-                    .animateItem()
-                    .entrance(entrance, index),
+                modifier = Modifier.animateItem(),
             )
         }
     }

@@ -3,14 +3,14 @@ package ru.skyway.app.ui.search
 import androidx.navigation.NavGraphBuilder
 import ru.skyway.app.model.SearchQuery
 import ru.skyway.app.ui.navigation.Search
-import ru.skyway.app.ui.navigation.skyWayComposable
+import androidx.navigation.compose.composable
 
 fun NavGraphBuilder.searchScreen(
     onNavigateToResults: (SearchQuery) -> Unit,
     onOpenTrip: (String) -> Unit,
     onOpenSettings: () -> Unit,
 ) {
-    skyWayComposable<Search> {
+    composable<Search> {
         SearchRoute(onNavigateToResults = onNavigateToResults, onOpenTrip = onOpenTrip, onOpenSettings = onOpenSettings)
     }
 }

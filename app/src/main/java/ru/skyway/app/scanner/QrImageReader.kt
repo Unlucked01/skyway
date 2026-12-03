@@ -10,6 +10,7 @@ import com.google.mlkit.vision.barcode.BarcodeScannerOptions
 import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.common.InputImage
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -18,15 +19,19 @@ import java.io.ByteArrayOutputStream
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
-/** Reads exactly one QR code from an image URI (photo picker / content provider). */
+/** Reads exactly one QR code from an image URI string (photo picker / content provider). */
 interface QrImageReader {
-    suspend fun read(uri: Uri): ByteArray
+    suspend fun read(uri: String): ByteArray
 }
 
-class MlKitQrImageReader(private val context: Context) : QrImageReader {
+class MlKitQrImageReader(
+    private val context: Context,
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+) : QrImageReader {
 
-    override suspend fun read(uri: Uri): ByteArray {
-        val bitmap = withContext(Dispatchers.IO) { decodeBitmap(readBytes(uri)) }
+    override suspend fun read(uri: String): ByteArray {
+        val parsed = Uri.parse(uri)
+        val bitmap = withContext(ioDispatcher) { decodeBitmap(readBytes(parsed)) }
         return scan(bitmap)
     }
 

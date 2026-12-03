@@ -3,7 +3,7 @@ package ru.skyway.app.ui.results
 import androidx.navigation.NavGraphBuilder
 import ru.skyway.app.model.SearchQuery
 import ru.skyway.app.ui.navigation.Results
-import ru.skyway.app.ui.navigation.skyWayComposable
+import androidx.navigation.compose.composable
 
 fun NavGraphBuilder.resultsScreen(
     onOpenFlight: (String) -> Unit,
@@ -11,7 +11,7 @@ fun NavGraphBuilder.resultsScreen(
     onNavigateBack: () -> Unit,
     onShowMessage: (String) -> Unit,
 ) {
-    skyWayComposable<Results> {
+    composable<Results> {
         ResultsRoute(
             onOpenFlight = onOpenFlight,
             onOpenDate = onOpenDate,

@@ -39,10 +39,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import ru.skyway.app.data.settings.ThemeMode
+import ru.skyway.app.model.ThemeMode
 import ru.skyway.app.ui.common.ObserveAsEvents
-import ru.skyway.app.ui.common.entrance
-import ru.skyway.app.ui.common.rememberEntranceClock
 import ru.skyway.app.ui.components.LoadingContent
 import ru.skyway.app.ui.components.SectionHeader
 import ru.skyway.app.ui.components.SkyWayTopBar
@@ -80,19 +78,17 @@ fun SettingsScreen(state: SettingsUiState, onEvent: (SettingsEvent) -> Unit, mod
 
 @Composable
 private fun SettingsContent(state: SettingsUiState.Content, onEvent: (SettingsEvent) -> Unit, modifier: Modifier) {
-    val entrance = rememberEntranceClock()
     val colors = MaterialTheme.colorScheme
     Column(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState()),
     ) {
-        SectionHeader("Оформление", Modifier.entrance(entrance, 0))
+        SectionHeader("Оформление")
         SingleChoiceSegmentedButtonRow(
             Modifier
                 .fillMaxWidth()
                 .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp)
-                .entrance(entrance, 1),
         ) {
             ThemeMode.entries.forEachIndexed { index, mode ->
                 SegmentedButton(
@@ -117,7 +113,6 @@ private fun SettingsContent(state: SettingsUiState.Content, onEvent: (SettingsEv
                     role = Role.Switch,
                     onValueChange = { onEvent(SettingsEvent.DynamicColorChanged(it)) },
                 )
-                .entrance(entrance, 2),
         ) {
             // The row handles the click so the whole line is one touch target.
             Switch(
@@ -131,14 +126,13 @@ private fun SettingsContent(state: SettingsUiState.Content, onEvent: (SettingsEv
                 },
             )
         }
-        SectionHeader("Данные", Modifier.entrance(entrance, 3))
+        SectionHeader("Данные")
         SettingsItem(
             icon = Icons.AutoMirrored.Outlined.ArrowForward,
             iconContainer = colors.primaryContainer,
             iconContent = colors.onPrimaryContainer,
             title = "Источник цен",
-            subtitle = "Google Flights через SerpApi",
-            modifier = Modifier.entrance(entrance, 4),
+            subtitle = "Aviasales / Travelpayouts",
         )
         SettingsItem(
             icon = Icons.Outlined.Storage,
@@ -148,16 +142,14 @@ private fun SettingsContent(state: SettingsUiState.Content, onEvent: (SettingsEv
             subtitle = "Поездки и избранное останутся",
             modifier = Modifier
                 .clickable(role = Role.Button) { onEvent(SettingsEvent.ClearCacheClicked) }
-                .entrance(entrance, 5),
         )
-        SectionHeader("О приложении", Modifier.entrance(entrance, 6))
+        SectionHeader("О приложении")
         SettingsItem(
             icon = Icons.Outlined.Info,
             iconContainer = colors.surfaceContainerHigh,
             iconContent = colors.onSurfaceVariant,
             title = "SkyWay ${state.appVersion}".trim(),
             subtitle = "Учебный проект. Билеты не продаются.",
-            modifier = Modifier.entrance(entrance, 7),
         )
     }
 }

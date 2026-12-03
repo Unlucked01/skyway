@@ -6,12 +6,12 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.net.Uri
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.content.FileProvider
 import androidx.core.graphics.createBitmap
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import ru.skyway.app.model.QrMatrix
 import ru.skyway.app.model.SavedTrip
 import ru.skyway.app.model.TripCodec
 import ru.skyway.app.model.localTime
@@ -20,38 +20,43 @@ import java.io.File
 import java.io.OutputStream
 import java.util.UUID
 
-/** Renders a trip as a QR / PNG card and places it in app cache or a user-chosen document. */
+/** Renders a trip as a QR matrix / PNG card and places it in app cache or a user-chosen document. */
 interface TripImageExporter {
-    suspend fun qrImage(trip: SavedTrip): ImageBitmap
+    suspend fun qrMatrix(trip: SavedTrip): QrMatrix
 
-    /** Writes the PNG into app cache and returns a FileProvider content:// URI for ACTION_SEND. */
-    suspend fun exportForSharing(trip: SavedTrip): Uri
+    /** Writes the PNG into app cache and returns a FileProvider content:// URI string for ACTION_SEND. */
+    suspend fun exportForSharing(trip: SavedTrip): String
 
-    /** Writes the PNG into a document the user picked via ACTION_CREATE_DOCUMENT. */
-    suspend fun saveTo(trip: SavedTrip, target: Uri)
+    /** Writes the PNG into a document URI string the user picked via ACTION_CREATE_DOCUMENT. */
+    suspend fun saveTo(trip: SavedTrip, targetUri: String)
 
     fun suggestedFileName(trip: SavedTrip): String =
         "skyway-${trip.flight.origin.iata}-${trip.flight.destination.iata}-${trip.flight.flightNumber}.png"
 }
 
-class AndroidTripImageExporter(private val context: Context) : TripImageExporter {
+class AndroidTripImageExporter(
+    private val context: Context,
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val defaultDispatcher: CoroutineDispatcher = Dispatchers.Default,
+) : TripImageExporter {
 
-    override suspend fun qrImage(trip: SavedTrip): ImageBitmap = withContext(Dispatchers.Default) {
-        qrBitmap(trip).asImageBitmap()
+    override suspend fun qrMatrix(trip: SavedTrip): QrMatrix = withContext(defaultDispatcher) {
+        QrRenderer.renderMatrix(TripCodec.encode(trip))
     }
 
-    override suspend fun exportForSharing(trip: SavedTrip): Uri = withContext(Dispatchers.IO) {
+    override suspend fun exportForSharing(trip: SavedTrip): String = withContext(ioDispatcher) {
         val directory = File(context.cacheDir, EXPORT_DIRECTORY).apply { mkdirs() }
         directory.listFiles()
             ?.filter { System.currentTimeMillis() - it.lastModified() > MAX_EXPORT_AGE_MILLIS }
             ?.forEach { it.delete() }
         val file = File(directory, "skyway-${UUID.randomUUID()}.png")
         file.outputStream().use { writePng(trip, it) }
-        FileProvider.getUriForFile(context, "${context.packageName}.files", file)
+        FileProvider.getUriForFile(context, "${context.packageName}.files", file).toString()
     }
 
-    override suspend fun saveTo(trip: SavedTrip, target: Uri) = withContext(Dispatchers.IO) {
-        val stream = context.contentResolver.openOutputStream(target, "wt")
+    override suspend fun saveTo(trip: SavedTrip, targetUri: String) = withContext(ioDispatcher) {
+        val uri = Uri.parse(targetUri)
+        val stream = context.contentResolver.openOutputStream(uri, "wt")
             ?: error("Не удалось открыть файл для записи")
         stream.use { writePng(trip, it) }
     }

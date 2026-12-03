@@ -7,7 +7,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Rule
 import org.junit.Test
-import ru.skyway.app.data.settings.ThemeMode
+import ru.skyway.app.model.ThemeMode
 import ru.skyway.app.model.SearchQuery
 import ru.skyway.app.ui.preview.PreviewData
 import ru.skyway.app.ui.results.ResultsScreen

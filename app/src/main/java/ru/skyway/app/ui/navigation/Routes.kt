@@ -1,6 +1,7 @@
 package ru.skyway.app.ui.navigation
 
 import kotlinx.serialization.Serializable
+import ru.skyway.app.model.DeepLinks
 import ru.skyway.app.model.SearchQuery
 
 // Type-safe destinations (Navigation Compose 2.8+). Arguments are read with toRoute().
@@ -23,19 +24,19 @@ data object Favorites
 
 @Serializable
 data object Trips {
-    const val DEEP_LINK = "skyway://trips"
+    const val DEEP_LINK = DeepLinks.TRIPS
 }
 
 @Serializable
 data class TripDetails(val id: String) {
     companion object {
-        const val DEEP_LINK_BASE = "skyway://trip"
+        const val DEEP_LINK_BASE = DeepLinks.TRIP_BASE
     }
 }
 
 @Serializable
 data object Scanner {
-    const val DEEP_LINK = "skyway://scanner"
+    const val DEEP_LINK = DeepLinks.SCANNER
 }
 
 @Serializable

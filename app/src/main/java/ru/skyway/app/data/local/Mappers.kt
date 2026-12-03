@@ -10,6 +10,7 @@ import ru.skyway.app.model.RecentSearch
 import ru.skyway.app.model.SavedTrip
 import ru.skyway.app.model.SearchQuery
 import ru.skyway.app.model.SearchResult
+import ru.skyway.app.model.SearchSnapshot
 
 fun AirportEntity.toDomain() = Airport(iata = iata, city = city, timezone = timezone)
 
@@ -100,6 +101,12 @@ fun SearchEntity.toPriceInsights(history: List<PriceHistoryEntity>): PriceInsigh
     )
     return insights.takeUnless { it == PriceInsights() }
 }
+
+fun SearchWithDetails.toDomain(): SearchSnapshot = SearchSnapshot(
+    flights = results.sortedBy { it.result.position }.map { it.flight.toDomain() },
+    fetchedAt = search.fetchedAt,
+    priceInsights = search.toPriceInsights(priceHistory),
+)
 
 fun RecentSearchRow.toDomain() =
     RecentSearch(SearchQuery(originIata, destinationIata, date), fetchedAt, lowestPriceMinor)

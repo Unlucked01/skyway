@@ -1,10 +1,9 @@
 package ru.skyway.app.ui.scanner
 
 import android.Manifest
-import android.app.Activity
 import android.content.Context
-import android.content.ContextWrapper
 import android.content.pm.PackageManager
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -94,17 +93,17 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import ru.skyway.app.data.settings.ThemeMode
+import ru.skyway.app.model.ThemeMode
 import ru.skyway.app.model.SavedTrip
 import ru.skyway.app.model.departureDayLabel
 import ru.skyway.app.model.priceLabel
 import ru.skyway.app.scanner.ScannerSession
-import ru.skyway.app.sharing.SystemIntents
+import ru.skyway.app.sharing.AndroidExternalAppLauncher
+import ru.skyway.app.sharing.ExternalAppLauncher
 import ru.skyway.app.ui.common.ObserveAsEvents
 import ru.skyway.app.ui.components.HorizontalFlightTimeline
 import ru.skyway.app.ui.components.TonalIcon
 import ru.skyway.app.ui.preview.PreviewData
-import ru.skyway.app.ui.theme.EmphasizedEasing
 import ru.skyway.app.ui.theme.SkyWayTheme
 
 // Camera viewport colours are fixed (dark glass over the feed) in both themes, as in the mockup.
@@ -118,9 +117,11 @@ fun ScannerRoute(
     onShowMessage: (String) -> Unit,
     onRequestNotificationPermission: () -> Unit,
     viewModel: ScannerViewModel = viewModel(factory = ScannerViewModel.Factory),
+    externalAppLauncher: ExternalAppLauncher = AndroidExternalAppLauncher(LocalContext.current),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val activity = LocalActivity.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val haptics = LocalHapticFeedback.current
 
@@ -135,7 +136,7 @@ fun ScannerRoute(
         viewModel.onEvent(if (granted) ScannerEvent.StartScanning else ScannerEvent.StopScanning)
     }
     val pickImageLauncher = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        viewModel.onEvent(ScannerEvent.ImagePicked(uri))
+        viewModel.onEvent(ScannerEvent.ImagePicked(uri?.toString()))
     }
 
     // The user may grant or revoke the permission in system settings while we are paused.
@@ -149,8 +150,7 @@ fun ScannerRoute(
 
     // With the permission already granted the camera starts by itself.
     LaunchedEffect(hasCameraPermission) {
-        val current = viewModel.uiState.value
-        if (hasCameraPermission && current.preview == null && !current.isScanning && current.error == null) {
+        if (hasCameraPermission && state.preview == null && !state.isScanning && state.error == null) {
             viewModel.onEvent(ScannerEvent.StartScanning)
         }
     }
@@ -169,14 +169,13 @@ fun ScannerRoute(
         hasCameraPermission = hasCameraPermission,
         onEvent = viewModel::onEvent,
         onScan = {
-            val activity = context.findActivity()
             when {
                 hasCameraPermission -> viewModel.onEvent(ScannerEvent.StartScanning)
                 activity != null &&
                     ActivityCompat.shouldShowRequestPermissionRationale(activity, Manifest.permission.CAMERA) ->
                     showRationale = true
                 // Denied with "don't ask again": only system settings can grant it now.
-                permissionRequested -> if (!SystemIntents.openAppSettings(context)) {
+                permissionRequested -> if (!externalAppLauncher.openAppSettings()) {
                     onShowMessage("Откройте настройки приложения вручную")
                 }
                 else -> permissionLauncher.launch(Manifest.permission.CAMERA)
@@ -347,45 +346,16 @@ private fun CameraPrompt(icon: ImageVector, text: String, action: String, onClic
     }
 }
 
-/**
- * Corner brackets with a moving scan line; when a code is found the frame "locks":
- * shrinks, turns green and the line stops (mockup keyframes scan/breathe/lock).
- */
+/** Corner brackets with a clean static viewfinder; turns green when a code is found. */
 @Composable
 private fun ScanFrame(scanning: Boolean, locked: Boolean) {
-    val inspection = LocalInspectionMode.current
-    val transition = rememberInfiniteTransition(label = "scan")
-    val line by transition.animateFloat(
-        initialValue = 0.06f,
-        targetValue = 0.9f,
-        animationSpec = infiniteRepeatable(tween(1_200, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-        label = "scanLine",
-    )
-    val breathe by transition.animateFloat(
-        initialValue = 1f,
-        targetValue = 1.04f,
-        animationSpec = infiniteRepeatable(tween(1_200, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-        label = "breathe",
-    )
-    val lockScale by animateFloatAsState(if (locked) 0.72f else 1f, tween(350, easing = EmphasizedEasing), label = "lock")
-    val color by animateColorAsState(if (locked) LockedColor else FrameColor, tween(350), label = "frameColor")
-    Canvas(
-        Modifier
-            .size(220.dp)
-            .graphicsLayer {
-                val scale = lockScale * if (scanning && !inspection) breathe else 1f
-                scaleX = scale
-                scaleY = scale
-            },
-    ) {
+    val color = if (locked) LockedColor else FrameColor
+    Canvas(Modifier.size(220.dp)) {
         drawCorners(color)
-        if (scanning) {
-            val y = size.height * (if (inspection) 0.4f else line)
+        if (scanning && !locked) {
+            val y = size.height * 0.5f
             val inset = 8.dp.toPx()
-            clipRect {
-                drawLine(color.copy(alpha = 0.25f), Offset(inset, y), Offset(size.width - inset, y), 6.dp.toPx(), StrokeCap.Round)
-                drawLine(color, Offset(inset, y), Offset(size.width - inset, y), 2.dp.toPx(), StrokeCap.Round)
-            }
+            drawLine(color.copy(alpha = 0.5f), Offset(inset, y), Offset(size.width - inset, y), 2.dp.toPx(), StrokeCap.Round)
         }
     }
 }
@@ -438,7 +408,7 @@ private fun FoundTripContent(trip: SavedTrip, isBusy: Boolean, onScanAgain: () -
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            HorizontalFlightTimeline(flight, colors.onPrimaryContainer, timeSize = 22.sp, lineDelayMillis = 700)
+            HorizontalFlightTimeline(flight, colors.onPrimaryContainer, timeSize = 22.sp)
             Text(
                 "${flight.departureDayLabel()} · ${flight.airline} ${flight.flightNumber} · прямой",
                 fontSize = 13.sp,
@@ -533,12 +503,6 @@ private fun CameraPreview(onCode: (ByteArray) -> Unit, onError: (String) -> Unit
 
 private fun Context.hasCameraPermission(): Boolean =
     ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
-
-private tailrec fun Context.findActivity(): Activity? = when (this) {
-    is Activity -> this
-    is ContextWrapper -> baseContext.findActivity()
-    else -> null
-}
 
 @Composable
 private fun CameraPlaceholder() {

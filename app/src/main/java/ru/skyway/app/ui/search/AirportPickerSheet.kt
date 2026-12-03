@@ -50,8 +50,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import ru.skyway.app.model.Airport
-import ru.skyway.app.ui.common.entrance
-import ru.skyway.app.ui.common.rememberEntranceClock
 import ru.skyway.app.ui.components.SectionHeader
 import ru.skyway.app.ui.preview.PreviewData
 import ru.skyway.app.ui.theme.SkyWayTheme
@@ -99,7 +97,6 @@ private fun AirportPickerContent(
     recent: List<Airport>,
     onSelect: (String) -> Unit,
 ) {
-    val entrance = rememberEntranceClock()
     Column(Modifier.imePadding()) {
         Text(
             title,
@@ -130,8 +127,6 @@ private fun AirportPickerContent(
                 unfocusedIndicatorColor = Color.Transparent,
             ),
         )
-        // Entrance stagger indices continue across sections.
-        val shownMatches = if (query.isNotBlank()) matches.size else 0
         LazyColumn(Modifier.fillMaxWidth()) {
             if (query.isNotBlank()) {
                 item(key = "matches") { SectionHeader("Совпадения", Modifier.padding(top = 0.dp)) }
@@ -144,30 +139,30 @@ private fun AirportPickerContent(
                         )
                     }
                 }
-                itemsIndexed(matches, key = { _, it -> "m-${it.iata}" }) { index, airport ->
+                itemsIndexed(matches, key = { _, it -> "m-${it.iata}" }) { _, airport ->
                     AirportRow(
                         airport,
                         highlight(airport.city, query),
                         onSelect,
-                        Modifier.entrance(entrance, index),
+                        Modifier,
                         subtitle = highlight("Аэропорт ${airport.iata}", query),
                     )
                 }
             }
             if (recent.isNotEmpty()) {
                 item(key = "recent") { SectionHeader("Недавние") }
-                itemsIndexed(recent, key = { _, it -> "r-${it.iata}" }) { index, airport ->
-                    RecentAirportRow(airport, onSelect, Modifier.entrance(entrance, shownMatches + index))
+                itemsIndexed(recent, key = { _, it -> "r-${it.iata}" }) { _, airport ->
+                    RecentAirportRow(airport, onSelect, Modifier)
                 }
             }
             if (query.isBlank()) {
                 item(key = "all") { SectionHeader("Все аэропорты") }
-                itemsIndexed(airports, key = { _, it -> "a-${it.iata}" }) { index, airport ->
+                itemsIndexed(airports, key = { _, it -> "a-${it.iata}" }) { _, airport ->
                     AirportRow(
                         airport,
                         AnnotatedString(airport.city),
                         onSelect,
-                        Modifier.entrance(entrance, recent.size + index),
+                        Modifier,
                     )
                 }
             }

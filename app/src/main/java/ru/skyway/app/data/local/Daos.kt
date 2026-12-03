@@ -33,6 +33,10 @@ abstract class FlightDao {
     )
     abstract fun observeSearchResults(searchKey: String): Flow<List<FlightWithAirports>>
 
+    @Transaction
+    @Query("SELECT * FROM searches WHERE searchKey = :searchKey")
+    abstract fun observeSearchSnapshot(searchKey: String): Flow<SearchWithDetails?>
+
     @Query("SELECT * FROM searches WHERE searchKey = :searchKey")
     abstract fun observeSearch(searchKey: String): Flow<SearchEntity?>
 

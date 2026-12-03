@@ -17,7 +17,7 @@ import ru.skyway.app.BuildConfig
 import ru.skyway.app.appContainer
 import ru.skyway.app.data.repository.FlightRepository
 import ru.skyway.app.data.settings.SettingsRepository
-import ru.skyway.app.data.settings.ThemeMode
+import ru.skyway.app.model.ThemeMode
 import ru.skyway.app.ui.theme.supportsDynamicColor
 
 sealed interface SettingsUiState {

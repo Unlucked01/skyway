@@ -1,6 +1,5 @@
 package ru.skyway.app.data.reminders
 
-import android.os.Build
 import java.time.Duration
 import java.time.Instant
 
@@ -41,9 +40,11 @@ object ReminderPlanner {
     }
 }
 
+private const val ANDROID_TIRAMISU_API = 33
+
 /** POST_NOTIFICATIONS is asked once, when the very first trip is saved, and only where it exists. */
 fun shouldRequestNotificationPermission(
     isFirstTrip: Boolean,
     alreadyGranted: Boolean,
-    sdkInt: Int = Build.VERSION.SDK_INT,
-): Boolean = isFirstTrip && !alreadyGranted && sdkInt >= Build.VERSION_CODES.TIRAMISU
+    sdkInt: Int,
+): Boolean = isFirstTrip && !alreadyGranted && sdkInt >= ANDROID_TIRAMISU_API

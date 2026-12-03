@@ -2,6 +2,7 @@ package ru.skyway.app.ui
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.os.Build
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -45,7 +46,6 @@ import ru.skyway.app.ui.navigation.TopLevelDestination
 import ru.skyway.app.ui.navigation.navigateToTopLevel
 import ru.skyway.app.ui.navigation.topLevelDestination
 import ru.skyway.app.ui.navigation.topLevelForDeepLink
-import ru.skyway.app.ui.theme.MotionDurations
 
 @Composable
 fun SkyWayApp(navController: NavHostController = rememberNavController()) {
@@ -76,7 +76,7 @@ fun SkyWayApp(navController: NavHostController = rememberNavController()) {
             requestNotificationPermission = {
                 val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
                     PackageManager.PERMISSION_GRANTED
-                if (shouldRequestNotificationPermission(isFirstTrip = true, alreadyGranted = granted)) {
+                if (shouldRequestNotificationPermission(isFirstTrip = true, alreadyGranted = granted, sdkInt = Build.VERSION.SDK_INT)) {
                     notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
                 }
             },
@@ -107,8 +107,8 @@ fun SkyWayApp(navController: NavHostController = rememberNavController()) {
         bottomBar = {
             AnimatedVisibility(
                 visible = destination.showsBottomBar(),
-                enter = expandVertically(tween(MotionDurations.MEDIUM)),
-                exit = shrinkVertically(tween(MotionDurations.MEDIUM)),
+                enter = expandVertically(),
+                exit = shrinkVertically(),
             ) {
                 SkyWayBottomBar(
                     selected = selectedTab,

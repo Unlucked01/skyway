@@ -2,7 +2,7 @@ package ru.skyway.app.ui.scanner
 
 import androidx.navigation.NavGraphBuilder
 import ru.skyway.app.ui.navigation.Scanner
-import ru.skyway.app.ui.navigation.skyWayComposable
+import androidx.navigation.compose.composable
 
 // skyway://scanner (the "Сканировать QR" shortcut) is routed as a tab switch in SkyWayApp.
 fun NavGraphBuilder.scannerScreen(
@@ -10,7 +10,7 @@ fun NavGraphBuilder.scannerScreen(
     onShowMessage: (String) -> Unit,
     onRequestNotificationPermission: () -> Unit,
 ) {
-    skyWayComposable<Scanner> {
+    composable<Scanner> {
         ScannerRoute(
             onOpenTrip = onOpenTrip,
             onShowMessage = onShowMessage,

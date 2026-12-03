@@ -1,15 +1,15 @@
 package ru.skyway.app.ui
 
-import android.net.Uri
-import androidx.compose.ui.graphics.ImageBitmap
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import ru.skyway.app.model.IMPORT_SOURCE_QR
+import ru.skyway.app.model.QrMatrix
 import ru.skyway.app.model.SavedTrip
 import ru.skyway.app.sharing.TripImageExporter
 import ru.skyway.app.testing.FakeFlightRepository
@@ -27,23 +27,29 @@ class TripDetailsViewModelTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
 
-    // Bitmaps need Android; the ViewModel must tolerate a missing QR image.
-    private class NoBitmapExporter : TripImageExporter {
-        override suspend fun qrImage(trip: SavedTrip): ImageBitmap = error("no bitmap on JVM")
-        override suspend fun exportForSharing(trip: SavedTrip): Uri = error("not used")
-        override suspend fun saveTo(trip: SavedTrip, target: Uri) = Unit
+    private class FakeTripImageExporter(
+        private val matrix: QrMatrix? = QrMatrix(2, 2, booleanArrayOf(true, false, false, true)),
+    ) : TripImageExporter {
+        val savedTargets = mutableListOf<String>()
+
+        override suspend fun qrMatrix(trip: SavedTrip): QrMatrix = matrix ?: error("render failed")
+        override suspend fun exportForSharing(trip: SavedTrip): String = "content://ru.skyway.app.files/exports/test.png"
+        override suspend fun saveTo(trip: SavedTrip, targetUri: String) {
+            savedTargets += targetUri
+        }
     }
 
     private val trips = FakeTripRepository()
     private val flights = FakeFlightRepository()
+    private val exporter = FakeTripImageExporter()
     private val trip = Fixtures.trip
 
-    private fun viewModel() = TripDetailsViewModel(trip.tripId, trips, flights, NoBitmapExporter())
+    private fun viewModel(exp: TripImageExporter = exporter) = TripDetailsViewModel(trip.tripId, trips, flights, exp)
 
     private fun TripDetailsViewModel.content() = uiState.value as TripDetailsUiState.Content
 
     @Test
-    fun exposesSnapshotAndCurrentCachedPrice() = runTest {
+    fun exposesSnapshotQrAndCurrentCachedPrice() = runTest {
         trips.trips.value = listOf(trip.copy(importSource = IMPORT_SOURCE_QR))
         val viewModel = viewModel()
         keepCollecting(viewModel.uiState)
@@ -51,7 +57,7 @@ class TripDetailsViewModelTest {
         assertNull("flight not cached", viewModel.content().latestPrice)
         assertTrue(viewModel.content().isImported)
         assertEquals(trip.createdAt, viewModel.content().createdAt)
-        assertNull(viewModel.content().qr)
+        assertNotNull(viewModel.content().qr)
 
         flights.putSearch(Fixtures.query, listOf(trip.flight.copy(priceMinor = 1_179_500, fetchedAt = "2026-11-06T08:00:00Z")))
 
@@ -61,10 +67,29 @@ class TripDetailsViewModelTest {
     }
 
     @Test
-    fun deleteNavigatesBackAndSaveAsksForDestination() = runTest {
+    fun shareAndSaveToDestinationWorkOnPureJvm() = runTest {
         trips.trips.value = listOf(trip)
         val viewModel = viewModel()
         keepCollecting(viewModel.uiState)
+
+        viewModel.onEvent(TripDetailsEvent.Share)
+        assertEquals(
+            TripDetailsEffect.ShareImage("content://ru.skyway.app.files/exports/test.png"),
+            viewModel.effects.first(),
+        )
+
+        viewModel.onEvent(TripDetailsEvent.ImageDestinationChosen("content://documents/trip.png"))
+        assertEquals(listOf("content://documents/trip.png"), exporter.savedTargets)
+        assertEquals(TripDetailsEffect.ShowMessage("Изображение сохранено"), viewModel.effects.first())
+    }
+
+    @Test
+    fun deleteNavigatesBackAndSaveAsksForDestination() = runTest {
+        trips.trips.value = listOf(trip)
+        val viewModel = viewModel(FakeTripImageExporter(matrix = null))
+        keepCollecting(viewModel.uiState)
+
+        assertNull("tolerates failed QR rendering", viewModel.content().qr)
 
         viewModel.onEvent(TripDetailsEvent.SaveImage)
         val pick = viewModel.effects.first() as TripDetailsEffect.PickImageDestination

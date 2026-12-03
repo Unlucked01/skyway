@@ -42,7 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import ru.skyway.app.data.settings.ThemeMode
+import ru.skyway.app.model.ThemeMode
 import ru.skyway.app.model.IMPORT_SOURCE_QR
 import ru.skyway.app.model.SavedTrip
 import ru.skyway.app.model.daysUntilLabel
@@ -51,13 +51,7 @@ import ru.skyway.app.model.localDate
 import ru.skyway.app.model.priceLabel
 import ru.skyway.app.model.routeLabel
 import ru.skyway.app.model.timesLabel
-import ru.skyway.app.ui.common.EntranceClock
 import ru.skyway.app.ui.common.ObserveAsEvents
-import ru.skyway.app.ui.common.SharedKeys
-import ru.skyway.app.ui.common.entrance
-import ru.skyway.app.ui.common.rememberEntranceClock
-import ru.skyway.app.ui.common.sharedContainer
-import ru.skyway.app.ui.common.sharedText
 import ru.skyway.app.ui.components.DateTile
 import ru.skyway.app.ui.components.EmptyState
 import ru.skyway.app.ui.components.HorizontalFlightTimeline
@@ -136,7 +130,6 @@ private fun TripsTopBar(scrollBehavior: TopAppBarScrollBehavior) {
 
 @Composable
 private fun TripsList(state: TripsUiState.Content, onEvent: (TripsEvent) -> Unit, padding: PaddingValues) {
-    val entrance = rememberEntranceClock()
     val hero = state.upcoming.firstOrNull()
     val later = state.upcoming.drop(1)
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = 16.dp)) {
@@ -146,16 +139,15 @@ private fun TripsList(state: TripsUiState.Content, onEvent: (TripsEvent) -> Unit
                     onDelete = { onEvent(TripsEvent.Delete(hero.tripId)) },
                     modifier = Modifier
                         .animateItem()
-                        .padding(start = 16.dp, end = 16.dp, top = 4.dp)
-                        .entrance(entrance, 0),
+                        .padding(start = 16.dp, end = 16.dp, top = 4.dp),
                     shape = RoundedCornerShape(24.dp),
                 ) {
                     HeroTripCard(hero, state.nearestDaysUntil, onClick = { onEvent(TripsEvent.TripClicked(hero.tripId)) })
                 }
             }
         }
-        tripSection("Дальше", later, muted = false, entrance, firstIndex = 1, onEvent)
-        tripSection("Прошедшие", state.past, muted = true, entrance, firstIndex = 2 + later.size, onEvent)
+        tripSection("Дальше", later, muted = false, onEvent)
+        tripSection("Прошедшие", state.past, muted = true, onEvent)
     }
 }
 
@@ -163,20 +155,16 @@ private fun LazyListScope.tripSection(
     title: String,
     trips: List<SavedTrip>,
     muted: Boolean,
-    entrance: EntranceClock,
-    firstIndex: Int,
     onEvent: (TripsEvent) -> Unit,
 ) {
     if (trips.isEmpty()) return
     item(key = "header-$title") {
-        SectionHeader(title, Modifier.animateItem().entrance(entrance, firstIndex))
+        SectionHeader(title, Modifier.animateItem())
     }
     itemsIndexed(trips, key = { _, trip -> trip.tripId }) { index, trip ->
         SwipeToDeleteBox(
             onDelete = { onEvent(TripsEvent.Delete(trip.tripId)) },
-            modifier = Modifier
-                .animateItem()
-                .entrance(entrance, firstIndex + 1 + index),
+            modifier = Modifier.animateItem(),
         ) {
             TripRow(trip, tileIndex = index, muted = muted, onClick = { onEvent(TripsEvent.TripClicked(trip.tripId)) })
         }
@@ -191,9 +179,7 @@ private fun HeroTripCard(trip: SavedTrip, daysUntil: Long?, onClick: () -> Unit)
     val shape = RoundedCornerShape(24.dp)
     Surface(
         onClick = onClick,
-        modifier = Modifier
-            .fillMaxWidth()
-            .sharedContainer(SharedKeys.tripCard(trip.tripId), shape),
+        modifier = Modifier.fillMaxWidth(),
         shape = shape,
         color = colors.primaryContainer,
         contentColor = colors.onPrimaryContainer,
@@ -249,9 +235,7 @@ private fun TripRow(trip: SavedTrip, tileIndex: Int, muted: Boolean, onClick: ()
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         flight.routeLabel(),
-                        modifier = Modifier
-                            .weight(1f, fill = false)
-                            .sharedText(SharedKeys.tripRoute(trip.tripId)),
+                        modifier = Modifier.weight(1f, fill = false),
                         style = MaterialTheme.typography.bodyLarge,
                         color = textColor,
                         maxLines = 1,

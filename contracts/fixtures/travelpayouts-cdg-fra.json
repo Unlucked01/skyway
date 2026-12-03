@@ -1,0 +1,40 @@
+{
+  "success": true,
+  "currency": "rub",
+  "data": [
+    {
+      "origin": "PAR",
+      "destination": "FRA",
+      "origin_airport": "CDG",
+      "destination_airport": "FRA",
+      "price": 12450,
+      "airline": "AF",
+      "flight_number": "1118",
+      "departure_at": "2026-11-20T09:15:00+01:00",
+      "return_at": "",
+      "transfers": 0,
+      "return_transfers": 0,
+      "duration": 80,
+      "duration_to": 80,
+      "duration_back": 0,
+      "link": "/search/CDG2011FRA1"
+    },
+    {
+      "origin": "PAR",
+      "destination": "FRA",
+      "origin_airport": "CDG",
+      "destination_airport": "FRA",
+      "price": 14900,
+      "airline": "LH",
+      "flight_number": 1031,
+      "departure_at": "2026-11-20T14:30:00+01:00",
+      "return_at": "",
+      "transfers": 0,
+      "return_transfers": 0,
+      "duration": 75,
+      "duration_to": 75,
+      "duration_back": 0,
+      "link": "/search/CDG2011FRA1"
+    }
+  ]
+}

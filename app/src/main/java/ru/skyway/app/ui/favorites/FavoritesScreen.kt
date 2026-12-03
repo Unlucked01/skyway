@@ -23,11 +23,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import ru.skyway.app.data.settings.ThemeMode
+import ru.skyway.app.model.ThemeMode
 import ru.skyway.app.model.departureDayLabel
 import ru.skyway.app.ui.common.ObserveAsEvents
-import ru.skyway.app.ui.common.entrance
-import ru.skyway.app.ui.common.rememberEntranceClock
 import ru.skyway.app.ui.components.EmptyState
 import ru.skyway.app.ui.components.FlightRow
 import ru.skyway.app.ui.components.LoadingContent
@@ -83,12 +81,11 @@ fun FavoritesScreen(state: FavoritesUiState, onEvent: (FavoritesEvent) -> Unit, 
                 Button(onClick = { onEvent(FavoritesEvent.FindFlightsClicked) }) { Text("Найти рейсы") }
             }
             is FavoritesUiState.Content -> {
-                val entrance = rememberEntranceClock()
                 LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = 16.dp)) {
-                    itemsIndexed(state.flights, key = { _, flight -> flight.flightId }) { index, flight ->
+                    itemsIndexed(state.flights, key = { _, flight -> flight.flightId }) { _, flight ->
                         SwipeToDeleteBox(
                             onDelete = { onEvent(FavoritesEvent.Remove(flight.flightId)) },
-                            modifier = Modifier.animateItem().entrance(entrance, index),
+                            modifier = Modifier.animateItem(),
                         ) {
                             FlightRow(
                                 flight = flight,

@@ -2,7 +2,7 @@ package ru.skyway.app.ui.trips
 
 import androidx.navigation.NavGraphBuilder
 import ru.skyway.app.ui.navigation.Trips
-import ru.skyway.app.ui.navigation.skyWayComposable
+import androidx.navigation.compose.composable
 
 // skyway://trips (the "Мои поездки" shortcut) is routed as a tab switch in SkyWayApp.
 fun NavGraphBuilder.tripsScreen(
@@ -12,7 +12,7 @@ fun NavGraphBuilder.tripsScreen(
     onShowMessage: (String) -> Unit,
     onShowUndo: (message: String, onUndo: () -> Unit) -> Unit,
 ) {
-    skyWayComposable<Trips> {
+    composable<Trips> {
         TripsRoute(
             onOpenTrip = onOpenTrip,
             onOpenSearch = onOpenSearch,

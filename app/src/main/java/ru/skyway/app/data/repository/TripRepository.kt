@@ -1,11 +1,14 @@
 package ru.skyway.app.data.repository
 
-import androidx.room.withTransaction
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
+import ru.skyway.app.data.local.FlightDao
+import ru.skyway.app.data.local.RoomTransactionRunner
 import ru.skyway.app.data.local.SkyWayDatabase
+import ru.skyway.app.data.local.TransactionRunner
+import ru.skyway.app.data.local.TripDao
 import ru.skyway.app.data.local.toDomain
 import ru.skyway.app.data.local.toEntity
 import ru.skyway.app.data.reminders.TripReminderScheduler
@@ -37,12 +40,23 @@ interface TripRepository {
 
 /** Room is the source of truth; departure reminders follow every insert and delete. */
 class RoomTripRepository(
-    private val database: SkyWayDatabase,
+    private val tripDao: TripDao,
+    private val flightDao: FlightDao,
+    private val transactions: TransactionRunner,
     private val reminders: TripReminderScheduler = TripReminderScheduler.None,
     private val now: () -> Instant = Instant::now,
 ) : TripRepository {
-    private val tripDao = database.tripDao()
-    private val flightDao = database.flightDao()
+    constructor(
+        database: SkyWayDatabase,
+        reminders: TripReminderScheduler = TripReminderScheduler.None,
+        now: () -> Instant = Instant::now,
+    ) : this(
+        tripDao = database.tripDao(),
+        flightDao = database.flightDao(),
+        transactions = RoomTransactionRunner(database),
+        reminders = reminders,
+        now = now,
+    )
 
     override fun observeTrips(): Flow<List<SavedTrip>> =
         tripDao.observeAll().map { rows -> rows.map { it.toDomain() } }
@@ -61,8 +75,8 @@ class RoomTripRepository(
     }
 
     override suspend fun restoreTrip(trip: SavedTrip) {
-        val inserted = database.withTransaction {
-            if (tripDao.findByIdOrFlight(trip.tripId, trip.flight.flightId) != null) return@withTransaction false
+        val inserted = transactions.runInTransaction {
+            if (tripDao.findByIdOrFlight(trip.tripId, trip.flight.flightId) != null) return@runInTransaction false
             tripDao.insert(trip.toEntity())
             true
         }
@@ -71,13 +85,13 @@ class RoomTripRepository(
 
     override suspend fun save(expected: Flight): SaveResult {
         var inserted: SavedTrip? = null
-        val result = database.withTransaction {
+        val result = transactions.runInTransaction {
             tripDao.findByIdOrFlight(tripId = "", flightId = expected.flightId)?.let {
-                return@withTransaction SaveResult.Existing(it.tripId)
+                return@runInTransaction SaveResult.Existing(it.tripId)
             }
             val current = flightDao.getFlight(expected.flightId)?.toDomain()
-                ?: return@withTransaction SaveResult.Rejected("Рейс больше не доступен в памяти приложения")
-            if (current != expected) return@withTransaction SaveResult.Changed(current)
+                ?: return@runInTransaction SaveResult.Rejected("Рейс больше не доступен в памяти приложения")
+            if (current != expected) return@runInTransaction SaveResult.Changed(current)
 
             val trip = SavedTrip(
                 tripId = UUID.randomUUID().toString(),
@@ -86,7 +100,7 @@ class RoomTripRepository(
             )
             val validation = runCatching { TripCodec.encode(trip) }
             validation.exceptionOrNull()?.let {
-                return@withTransaction SaveResult.Rejected(it.message ?: "Некорректный маршрут")
+                return@runInTransaction SaveResult.Rejected(it.message ?: "Некорректный маршрут")
             }
             val isFirst = tripDao.count() == 0
             tripDao.insert(trip.toEntity())
@@ -99,13 +113,13 @@ class RoomTripRepository(
 
     override suspend fun importTrip(trip: SavedTrip): ImportResult {
         val toInsert = trip.copy(importSource = IMPORT_SOURCE_QR)
-        val result = database.withTransaction {
+        val result = transactions.runInTransaction {
             val payload = runCatching { TripCodec.encode(trip) }.getOrNull()
-                ?: return@withTransaction ImportResult.Rejected("Неподходящий QR SkyWay")
+                ?: return@runInTransaction ImportResult.Rejected("Неподходящий QR SkyWay")
             val existing = tripDao.findByIdOrFlight(trip.tripId, trip.flight.flightId)
             if (existing != null) {
                 val existingPayload = TripCodec.encode(existing.toDomain())
-                return@withTransaction if (existingPayload.contentEquals(payload)) {
+                return@runInTransaction if (existingPayload.contentEquals(payload)) {
                     ImportResult.Duplicate(existing.tripId)
                 } else {
                     ImportResult.Conflict(existing.tripId)

@@ -10,6 +10,19 @@ import android.provider.Settings
 import ru.skyway.app.model.Flight
 import java.time.Instant
 
+/** Mockable boundary for launching external apps (Share, Calendar, System Settings). */
+interface ExternalAppLauncher {
+    fun shareImage(uri: String): Boolean
+    fun addToCalendar(flight: Flight): Boolean
+    fun openAppSettings(): Boolean
+}
+
+class AndroidExternalAppLauncher(private val context: Context) : ExternalAppLauncher {
+    override fun shareImage(uri: String): Boolean = SystemIntents.shareImage(context, Uri.parse(uri))
+    override fun addToCalendar(flight: Flight): Boolean = SystemIntents.addToCalendar(context, flight)
+    override fun openAppSettings(): Boolean = SystemIntents.openAppSettings(context)
+}
+
 /** Intents to other apps. Each returns false when no app can handle it. */
 object SystemIntents {
 
@@ -46,6 +59,9 @@ object SystemIntents {
 
     private fun Context.startSafely(intent: Intent): Boolean =
         try {
+            if (this !is android.app.Activity) {
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
             startActivity(intent)
             true
         } catch (e: ActivityNotFoundException) {

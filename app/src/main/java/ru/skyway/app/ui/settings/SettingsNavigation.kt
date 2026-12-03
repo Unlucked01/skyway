@@ -2,10 +2,10 @@ package ru.skyway.app.ui.settings
 
 import androidx.navigation.NavGraphBuilder
 import ru.skyway.app.ui.navigation.Settings
-import ru.skyway.app.ui.navigation.skyWayComposable
+import androidx.navigation.compose.composable
 
 fun NavGraphBuilder.settingsScreen(onNavigateBack: () -> Unit, onShowMessage: (String) -> Unit) {
-    skyWayComposable<Settings> {
+    composable<Settings> {
         SettingsRoute(onNavigateBack = onNavigateBack, onShowMessage = onShowMessage)
     }
 }

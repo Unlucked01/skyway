@@ -5,9 +5,18 @@ import com.google.zxing.EncodeHintType
 import com.google.zxing.common.BitMatrix
 import com.google.zxing.qrcode.QRCodeWriter
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
+import ru.skyway.app.model.QrMatrix
 
 object QrRenderer {
     private const val SCALE = 6
+
+    fun renderMatrix(payload: ByteArray): QrMatrix {
+        val bitMatrix = render(payload)
+        val bits = BooleanArray(bitMatrix.width * bitMatrix.height) { index ->
+            bitMatrix[index % bitMatrix.width, index / bitMatrix.width]
+        }
+        return QrMatrix(width = bitMatrix.width, height = bitMatrix.height, bits = bits)
+    }
 
     fun render(payload: ByteArray): BitMatrix {
         require(payload.size <= 2048)

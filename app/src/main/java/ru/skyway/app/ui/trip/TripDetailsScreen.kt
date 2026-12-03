@@ -1,8 +1,7 @@
 package ru.skyway.app.ui.trip
 
-import android.app.Activity
-import android.content.Context
-import android.content.ContextWrapper
+import android.graphics.Bitmap
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.Animatable
@@ -60,6 +59,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -72,8 +72,9 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.delay
-import ru.skyway.app.data.settings.ThemeMode
+import ru.skyway.app.model.ThemeMode
 import ru.skyway.app.model.IMPORT_SOURCE_QR
+import ru.skyway.app.model.QrMatrix
 import ru.skyway.app.model.SavedTrip
 import ru.skyway.app.model.dayMonth
 import ru.skyway.app.model.daysUntilLabel
@@ -83,13 +84,9 @@ import ru.skyway.app.model.localDate
 import ru.skyway.app.model.routeLabel
 import ru.skyway.app.model.rubles
 import ru.skyway.app.model.timesLabel
-import ru.skyway.app.sharing.SystemIntents
+import ru.skyway.app.sharing.AndroidExternalAppLauncher
+import ru.skyway.app.sharing.ExternalAppLauncher
 import ru.skyway.app.ui.common.ObserveAsEvents
-import ru.skyway.app.ui.common.SharedKeys
-import ru.skyway.app.ui.common.entrance
-import ru.skyway.app.ui.common.rememberEntranceClock
-import ru.skyway.app.ui.common.sharedContainer
-import ru.skyway.app.ui.common.sharedText
 import ru.skyway.app.ui.components.InfoRow
 import ru.skyway.app.ui.components.InfoValue
 import ru.skyway.app.ui.components.LoadingContent
@@ -99,7 +96,6 @@ import ru.skyway.app.ui.components.SkyWayTopBar
 import ru.skyway.app.ui.components.TabularNums
 import ru.skyway.app.ui.flight.aircraftLabel
 import ru.skyway.app.ui.preview.PreviewData
-import ru.skyway.app.ui.theme.EmphasizedEasing
 import ru.skyway.app.ui.theme.SkyWayTheme
 import java.time.ZoneId
 
@@ -108,21 +104,21 @@ fun TripDetailsRoute(
     onNavigateBack: () -> Unit,
     onShowMessage: (String) -> Unit,
     viewModel: TripDetailsViewModel = viewModel(factory = TripDetailsViewModel.Factory),
+    externalAppLauncher: ExternalAppLauncher = AndroidExternalAppLauncher(LocalContext.current),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val context = LocalContext.current
     // Activity Result API: the user picks where the PNG goes (Storage Access Framework).
     val createDocument = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/png")) { uri ->
-        viewModel.onEvent(TripDetailsEvent.ImageDestinationChosen(uri))
+        viewModel.onEvent(TripDetailsEvent.ImageDestinationChosen(uri?.toString()))
     }
     MaxScreenBrightness()
     ObserveAsEvents(viewModel.effects) { effect ->
         when (effect) {
             is TripDetailsEffect.ShareImage ->
-                if (!SystemIntents.shareImage(context, effect.uri)) onShowMessage("Нет приложения, чтобы поделиться")
+                if (!externalAppLauncher.shareImage(effect.uri)) onShowMessage("Нет приложения, чтобы поделиться")
             is TripDetailsEffect.PickImageDestination -> createDocument.launch(effect.suggestedName)
             is TripDetailsEffect.OpenCalendar ->
-                if (!SystemIntents.addToCalendar(context, effect.flight)) onShowMessage("Не найдено приложение календаря")
+                if (!externalAppLauncher.addToCalendar(effect.flight)) onShowMessage("Не найдено приложение календаря")
             is TripDetailsEffect.ShowMessage -> onShowMessage(effect.text)
             TripDetailsEffect.NavigateBack -> onNavigateBack()
         }
@@ -133,9 +129,9 @@ fun TripDetailsRoute(
 /** A boarding-gate scanner reads the QR more reliably at full brightness; restored on leave. */
 @Composable
 private fun MaxScreenBrightness() {
-    val context = LocalContext.current
-    DisposableEffect(context) {
-        val window = context.findActivity()?.window
+    val activity = LocalActivity.current
+    DisposableEffect(activity) {
+        val window = activity?.window
         val previous = window?.attributes?.screenBrightness
         window?.attributes = window.attributes.apply { screenBrightness = 1f }
         onDispose {
@@ -157,7 +153,6 @@ fun TripDetailsScreen(state: TripDetailsUiState, onEvent: (TripDetailsEvent) -> 
                     content?.let {
                         Text(
                             it.trip.flight.routeLabel(),
-                            modifier = Modifier.sharedText(SharedKeys.tripRoute(it.trip.tripId)),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -188,7 +183,6 @@ fun TripDetailsScreen(state: TripDetailsUiState, onEvent: (TripDetailsEvent) -> 
 @Composable
 private fun TripDetailsContent(state: TripDetailsUiState.Content, onEvent: (TripDetailsEvent) -> Unit, modifier: Modifier) {
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
-    val entrance = rememberEntranceClock()
     val trip = state.trip
     val flight = trip.flight
     val colors = MaterialTheme.colorScheme
@@ -197,12 +191,11 @@ private fun TripDetailsContent(state: TripDetailsUiState.Content, onEvent: (Trip
             .fillMaxSize()
             .verticalScroll(rememberScrollState()),
     ) {
-        QrCard(state, Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp).entrance(entrance, 0))
+        QrCard(state, Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp))
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 8.dp)
-                .entrance(entrance, 3),
         ) {
             val enabled = !state.isExporting
             QrAction(Icons.Outlined.Share, "Поделиться", colors.primary, colors.onPrimary, enabled, Modifier.weight(1f)) {
@@ -215,7 +208,7 @@ private fun TripDetailsContent(state: TripDetailsUiState.Content, onEvent: (Trip
                 onEvent(TripDetailsEvent.AddToCalendar)
             }
         }
-        Column(Modifier.padding(top = 12.dp).entrance(entrance, 4)) {
+        Column(Modifier.padding(top = 12.dp)) {
             HorizontalDivider(color = colors.surfaceContainerHigh)
             InfoRow(Icons.Outlined.CurrencyRuble, "Цена при сохранении") { InfoValue(rubles(flight.priceMinor)) }
             state.latestPrice?.let { latest ->
@@ -278,7 +271,6 @@ private fun QrCard(state: TripDetailsUiState.Content, modifier: Modifier = Modif
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .sharedContainer(SharedKeys.tripCard(state.trip.tripId), shape)
             .background(colors.primaryContainer, shape)
             .padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 18.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -305,36 +297,23 @@ private fun QrCard(state: TripDetailsUiState.Content, modifier: Modifier = Modif
     }
 }
 
-/** White plate with the code; it scales in once the bitmap is ready (mockup keyframes "reveal"). */
+/** White plate with the QR code. */
 @Composable
-private fun QrImage(qr: ImageBitmap?) {
-    val inspection = LocalInspectionMode.current
-    val reveal = remember { Animatable(if (inspection) 1f else 0f) }
-    LaunchedEffect(qr != null) {
-        if (qr != null) {
-            delay(200)
-            reveal.animateTo(1f, tween(550, easing = EmphasizedEasing))
-        }
-    }
+private fun QrImage(qr: QrMatrix?) {
+    val bitmap: ImageBitmap? = remember(qr) { qr?.toImageBitmap() }
     val plate = RoundedCornerShape(20.dp)
     Box(
         modifier = Modifier
-            .graphicsLayer {
-                alpha = if (qr == null) 1f else reveal.value
-                val scale = if (qr == null) 1f else 0.92f + 0.08f * reveal.value
-                scaleX = scale
-                scaleY = scale
-            }
             .shadow(4.dp, plate)
             .background(Color.White, plate)
             .padding(14.dp)
             .size(200.dp),
         contentAlignment = Alignment.Center,
     ) {
-        if (qr != null) {
+        if (bitmap != null) {
             // The code is pure black/white modules on white, in both themes.
             Image(
-                bitmap = qr,
+                bitmap = bitmap,
                 contentDescription = "QR плана поездки SkyWay",
                 modifier = Modifier.fillMaxSize(),
                 filterQuality = FilterQuality.None,
@@ -345,7 +324,14 @@ private fun QrImage(qr: ImageBitmap?) {
     }
 }
 
-/** 56 dp tonal square whose corners round fully while pressed. */
+private fun QrMatrix.toImageBitmap(): ImageBitmap {
+    val pixels = IntArray(width * height) { index ->
+        if (this[index % width, index / width]) android.graphics.Color.BLACK else android.graphics.Color.WHITE
+    }
+    return Bitmap.createBitmap(pixels, width, height, Bitmap.Config.ARGB_8888).asImageBitmap()
+}
+
+/** 56 dp tonal action button under the QR card. */
 @Composable
 private fun QrAction(
     icon: ImageVector,
@@ -356,17 +342,13 @@ private fun QrAction(
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val corner by animateDpAsState(if (pressed) 28.dp else 16.dp, tween(250, easing = EmphasizedEasing), label = "corner")
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Surface(
             onClick = onClick,
             enabled = enabled,
-            shape = RoundedCornerShape(corner),
+            shape = RoundedCornerShape(16.dp),
             color = container,
             contentColor = content,
-            interactionSource = interaction,
             modifier = Modifier.size(56.dp),
         ) {
             Box(contentAlignment = Alignment.Center) { Icon(icon, contentDescription = null) }
@@ -377,12 +359,6 @@ private fun QrAction(
 
 private fun createdLabel(trip: SavedTrip): String =
     localDate(trip.createdAt, ZoneId.systemDefault().id)?.let(::dayMonth) ?: trip.createdAt
-
-private tailrec fun Context.findActivity(): Activity? = when (this) {
-    is Activity -> this
-    is ContextWrapper -> baseContext.findActivity()
-    else -> null
-}
 
 private val previewContent = TripDetailsUiState.Content(
     trip = PreviewData.trip,

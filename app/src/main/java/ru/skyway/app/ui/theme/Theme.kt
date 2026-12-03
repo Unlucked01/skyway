@@ -1,9 +1,7 @@
 package ru.skyway.app.ui.theme
 
-import android.app.Activity
-import android.content.Context
-import android.content.ContextWrapper
 import android.os.Build
+import androidx.activity.compose.LocalActivity
 import androidx.annotation.ChecksSdkIntAtLeast
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
@@ -16,7 +14,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
-import ru.skyway.app.data.settings.ThemeMode
+import ru.skyway.app.model.ThemeMode
 
 private val LightColors = lightColorScheme(
     primary = PrimaryLight,
@@ -121,18 +119,13 @@ fun SkyWayTheme(
 @Composable
 private fun SystemBarsAppearance(darkTheme: Boolean) {
     val view = LocalView.current
+    val activity = LocalActivity.current
     if (view.isInEditMode) return
     SideEffect {
-        val window = view.context.findActivity()?.window ?: return@SideEffect
+        val window = activity?.window ?: return@SideEffect
         WindowCompat.getInsetsController(window, view).apply {
             isAppearanceLightStatusBars = !darkTheme
             isAppearanceLightNavigationBars = !darkTheme
         }
     }
-}
-
-private tailrec fun Context.findActivity(): Activity? = when (this) {
-    is Activity -> this
-    is ContextWrapper -> baseContext.findActivity()
-    else -> null
 }

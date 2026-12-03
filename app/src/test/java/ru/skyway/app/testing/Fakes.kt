@@ -1,6 +1,5 @@
 package ru.skyway.app.testing
 
-import android.net.Uri
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
@@ -11,8 +10,8 @@ import ru.skyway.app.data.repository.AirportRepository
 import ru.skyway.app.data.repository.FlightRepository
 import ru.skyway.app.data.repository.TripRepository
 import ru.skyway.app.data.settings.SettingsRepository
-import ru.skyway.app.data.settings.ThemeMode
-import ru.skyway.app.data.settings.UserSettings
+import ru.skyway.app.model.ThemeMode
+import ru.skyway.app.model.UserSettings
 import ru.skyway.app.model.Airport
 import ru.skyway.app.model.DatePrice
 import ru.skyway.app.model.Flight
@@ -138,5 +137,5 @@ class FakeSettingsRepository : SettingsRepository {
 }
 
 class FakeQrImageReader(var result: () -> ByteArray = { error("QR-код не найден") }) : QrImageReader {
-    override suspend fun read(uri: Uri): ByteArray = result()
+    override suspend fun read(uri: String): ByteArray = result()
 }

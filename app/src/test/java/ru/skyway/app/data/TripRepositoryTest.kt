@@ -66,7 +66,7 @@ class TripRepositoryTest {
         val flight = storedFlight()
         val id = (trips.save(flight) as SaveResult.Saved).id
 
-        harness.network.response = { RoomTestHarness.pricedResponse(99_999) }
+        harness.network.response = { q, at -> RoomTestHarness.pricedResult(q, at, 99_999) }
         harness.monotonicMillis += 15_000
         harness.flights.refresh(Fixtures.query, force = true)
 

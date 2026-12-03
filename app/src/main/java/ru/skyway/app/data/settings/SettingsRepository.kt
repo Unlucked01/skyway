@@ -7,15 +7,10 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import ru.skyway.app.model.ThemeMode
+import ru.skyway.app.model.UserSettings
 
 private val Context.settingsDataStore by preferencesDataStore("settings")
-
-enum class ThemeMode { SYSTEM, LIGHT, DARK }
-
-data class UserSettings(
-    val themeMode: ThemeMode = ThemeMode.SYSTEM,
-    val dynamicColor: Boolean = false,
-)
 
 interface SettingsRepository {
     val settings: Flow<UserSettings>

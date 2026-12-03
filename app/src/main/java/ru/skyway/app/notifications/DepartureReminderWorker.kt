@@ -14,12 +14,12 @@ class DepartureReminderWorker(context: Context, params: WorkerParameters) : Coro
         val container = (applicationContext as SkyWayApplication).container
         val trip = container.tripRepository.observeTrip(tripId).first()
         if (trip == null) {
-            DepartureNotifications.cancel(applicationContext, tripId)
+            container.notificationDisplayer.cancel(tripId)
             return Result.success()
         }
         when (inputData.getString(KEY_KIND)) {
-            KIND_DAY_BEFORE -> DepartureNotifications.showDayBefore(applicationContext, trip)
-            KIND_COUNTDOWN -> DepartureNotifications.showCountdown(applicationContext, trip, Instant.now())
+            KIND_DAY_BEFORE -> container.notificationDisplayer.showDayBefore(trip)
+            KIND_COUNTDOWN -> container.notificationDisplayer.showCountdown(trip, Instant.now())
         }
         return Result.success()
     }

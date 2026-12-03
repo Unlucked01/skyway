@@ -13,13 +13,13 @@ class FlightSourceException(val error: FlightSourceError) : Exception(error.toSt
 
 fun FlightSourceError.userMessage(): String = when (this) {
     FlightSourceError.MissingKey ->
-        "Ключ SerpApi не задан. Добавьте SERPAPI_API_KEY в local.properties и пересоберите приложение"
-    FlightSourceError.Unauthorized -> "SerpApi отклонил ключ. Проверьте SERPAPI_API_KEY"
+        "Токен Travelpayouts не задан. Добавьте TRAVELPAYOUTS_API_TOKEN в local.properties и пересоберите приложение"
+    FlightSourceError.Unauthorized -> "Travelpayouts отклонил токен. Проверьте TRAVELPAYOUTS_API_TOKEN"
     is FlightSourceError.RateLimited ->
         if (retryAfterSeconds != null && retryAfterSeconds > 0) {
             "Лимит запросов. Повторите через $retryAfterSeconds сек."
         } else {
-            "Лимит запросов SerpApi. Повторите позже"
+            "Лимит запросов Travelpayouts. Повторите позже"
         }
     FlightSourceError.Unavailable -> "Источник не ответил вовремя или временно недоступен. Повторите позже"
     FlightSourceError.Offline -> "Не удалось обновить. Проверьте подключение; сохранённые данные доступны"

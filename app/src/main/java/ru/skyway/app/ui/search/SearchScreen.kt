@@ -74,7 +74,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import ru.skyway.app.data.settings.ThemeMode
+import ru.skyway.app.model.ThemeMode
 import ru.skyway.app.model.SearchQuery
 import ru.skyway.app.model.clockTime
 import ru.skyway.app.model.dayMonth
@@ -84,16 +84,11 @@ import ru.skyway.app.model.priceLabel
 import ru.skyway.app.model.routeLabel
 import ru.skyway.app.model.rubles
 import ru.skyway.app.model.weekdayDayMonth
-import ru.skyway.app.ui.common.EntranceClock
 import ru.skyway.app.ui.common.ObserveAsEvents
-import ru.skyway.app.ui.common.entrance
-import ru.skyway.app.ui.common.rememberEntranceClock
 import ru.skyway.app.ui.components.DateTile
 import ru.skyway.app.ui.components.TabularNums
 import ru.skyway.app.ui.components.TonalIcon
 import ru.skyway.app.ui.preview.PreviewData
-import ru.skyway.app.ui.theme.EmphasizedEasing
-import ru.skyway.app.ui.theme.MotionDurations
 import ru.skyway.app.ui.theme.SkyWayTheme
 import java.time.Instant
 import java.time.LocalDate
@@ -123,7 +118,6 @@ fun SearchScreen(state: SearchUiState, onEvent: (SearchEvent) -> Unit, modifier:
     // Pure UI state: which picker is open. Saveable so it survives rotation.
     var pickerTarget by rememberSaveable { mutableStateOf<AirportField?>(null) }
     var showDatePicker by rememberSaveable { mutableStateOf(false) }
-    val entrance = rememberEntranceClock()
 
     Scaffold(
         modifier = modifier,
@@ -150,14 +144,10 @@ fun SearchScreen(state: SearchUiState, onEvent: (SearchEvent) -> Unit, modifier:
                 state = state,
                 onPick = { pickerTarget = it },
                 onSwap = { onEvent(SearchEvent.SwapAirports) },
-                modifier = Modifier
-                    .padding(horizontal = 16.dp)
-                    .entrance(entrance, 0),
+                modifier = Modifier.padding(horizontal = 16.dp),
             )
             FlowRow(
-                modifier = Modifier
-                    .padding(horizontal = 16.dp)
-                    .entrance(entrance, 1),
+                modifier = Modifier.padding(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 SearchChip(Icons.Outlined.CalendarMonth, weekdayDayMonth(state.date), onClickLabel = "Выбрать дату вылета") {
@@ -174,8 +164,7 @@ fun SearchScreen(state: SearchUiState, onEvent: (SearchEvent) -> Unit, modifier:
                 modifier = Modifier
                     .padding(horizontal = 16.dp)
                     .fillMaxWidth()
-                    .heightIn(min = 52.dp)
-                    .entrance(entrance, 2),
+                    .heightIn(min = 52.dp),
                 shape = RoundedCornerShape(26.dp),
             ) {
                 Icon(Icons.Outlined.Search, contentDescription = null, modifier = Modifier.size(20.dp))
@@ -186,13 +175,11 @@ fun SearchScreen(state: SearchUiState, onEvent: (SearchEvent) -> Unit, modifier:
                 NextTripCard(
                     next = next,
                     onClick = { onEvent(SearchEvent.NextTripClicked) },
-                    modifier = Modifier
-                        .padding(start = 16.dp, end = 16.dp, top = 4.dp)
-                        .entrance(entrance, 3),
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp),
                 )
             }
             if (state.recentSearches.isNotEmpty()) {
-                RecentSearches(state.recentSearches, entrance, onEvent)
+                RecentSearches(state.recentSearches, onEvent)
             }
         }
     }
@@ -307,28 +294,19 @@ private fun AirportButton(
     }
 }
 
-/** Filled swap button; the arrows turn half a circle on every tap. */
+/** Filled swap button between origin and destination. */
 @Composable
 private fun SwapButton(onSwap: () -> Unit, modifier: Modifier = Modifier) {
-    var turns by rememberSaveable { mutableIntStateOf(0) }
-    val rotation by animateFloatAsState(
-        targetValue = turns * 180f,
-        animationSpec = tween(MotionDurations.MEDIUM, easing = EmphasizedEasing),
-        label = "swapRotation",
-    )
     val shape = RoundedCornerShape(16.dp)
     FilledIconButton(
-        onClick = {
-            turns++
-            onSwap()
-        },
+        onClick = onSwap,
         modifier = modifier
             .size(48.dp)
             .shadow(2.dp, shape),
         shape = shape,
         colors = IconButtonDefaults.filledIconButtonColors(),
     ) {
-        Icon(Icons.Outlined.SwapVert, contentDescription = "Поменять местами", modifier = Modifier.rotate(rotation))
+        Icon(Icons.Outlined.SwapVert, contentDescription = "Поменять местами")
     }
 }
 
@@ -384,21 +362,18 @@ private fun NextTripCard(next: NextTripUi, onClick: () -> Unit, modifier: Modifi
 }
 
 @Composable
-private fun RecentSearches(recent: List<RecentSearchUi>, entrance: EntranceClock, onEvent: (SearchEvent) -> Unit) {
+private fun RecentSearches(recent: List<RecentSearchUi>, onEvent: (SearchEvent) -> Unit) {
     Column {
         Text(
             "Недавние поиски",
-            modifier = Modifier
-                .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 4.dp)
-                .entrance(entrance, 4),
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 4.dp),
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.primary,
         )
-        recent.forEachIndexed { index, item ->
+        recent.forEach { item ->
             RecentSearchRow(
                 item = item,
                 onClick = { onEvent(SearchEvent.RecentSearchSelected(item.query)) },
-                modifier = Modifier.entrance(entrance, 5 + index),
             )
         }
     }

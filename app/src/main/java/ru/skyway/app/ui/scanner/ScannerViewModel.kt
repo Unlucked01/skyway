@@ -1,6 +1,5 @@
 package ru.skyway.app.ui.scanner
 
-import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.createSavedStateHandle
@@ -37,7 +36,7 @@ sealed interface ScannerEvent {
     class CodeDetected(val payload: ByteArray) : ScannerEvent
     data class CameraFailed(val message: String) : ScannerEvent
     data object ImagePickerOpened : ScannerEvent
-    data class ImagePicked(val uri: Uri?) : ScannerEvent
+    data class ImagePicked(val uri: String?) : ScannerEvent
     data object ImportClicked : ScannerEvent
 }
 
@@ -61,8 +60,12 @@ class ScannerViewModel(
     private val _effects = Channel<ScannerEffect>(Channel.BUFFERED)
     val effects: Flow<ScannerEffect> = _effects.receiveAsFlow()
 
-    // Resume the camera if the photo picker is cancelled.
-    private var resumeAfterPicker = false
+    // Persisted in SavedStateHandle so cancelling the photo picker after process death still resumes cleanly.
+    private var resumeAfterPicker: Boolean
+        get() = savedStateHandle[KEY_RESUME_AFTER_PICKER] ?: false
+        set(value) {
+            savedStateHandle[KEY_RESUME_AFTER_PICKER] = value
+        }
 
     fun onEvent(event: ScannerEvent) {
         when (event) {
@@ -84,7 +87,7 @@ class ScannerViewModel(
         _uiState.value = ScannerUiState(isScanning = true)
     }
 
-    private fun onImagePicked(uri: Uri?) {
+    private fun onImagePicked(uri: String?) {
         val resume = resumeAfterPicker
         resumeAfterPicker = false
         if (uri == null) {
@@ -159,6 +162,7 @@ class ScannerViewModel(
 
     companion object {
         private const val KEY_PAYLOAD = "payload"
+        private const val KEY_RESUME_AFTER_PICKER = "resume_after_picker"
 
         val Factory = viewModelFactory {
             initializer {

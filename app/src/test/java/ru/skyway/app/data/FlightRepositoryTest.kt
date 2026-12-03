@@ -11,8 +11,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import ru.skyway.app.data.remote.FlightSourceError
-import ru.skyway.app.data.remote.SerpApiMapper
 import ru.skyway.app.model.DatePrice
+import ru.skyway.app.model.PriceInsights
 import ru.skyway.app.model.RefreshResult
 import ru.skyway.app.model.SaveResult
 import ru.skyway.app.testing.Fixtures
@@ -47,7 +47,7 @@ class FlightRepositoryTest {
         assertEquals("cached data survives a failed refresh", 1, repository.observeSearch(query).first().flights.size)
 
         harness.network.failure = null
-        harness.network.response = { RoomTestHarness.emptyResponse }
+        harness.network.response = { q, at -> RoomTestHarness.emptyResult(q, at) }
         harness.advance(Duration.ofMinutes(15))
         repository.refresh(query, force = false)
         val snapshot = repository.observeSearch(query).first()
@@ -60,10 +60,9 @@ class FlightRepositoryTest {
         repository.refresh(query, force = false)
 
         val snapshot = repository.observeSearch(query).first()
-        val expected = SerpApiMapper.toSearchResult(Fixtures.serpApiResponse, query, harness.now, Fixtures.airports)
 
         assertEquals(Fixtures.flights, snapshot.flights)
-        assertEquals(expected.priceInsights, snapshot.priceInsights)
+        assertEquals(PriceInsights(lowestPriceMinor = 1_234_500L), snapshot.priceInsights)
         assertEquals(3, snapshot.flights.single().amenities.size)
         assertEquals(snapshot.flights.single(), repository.observeFlight(Fixtures.flight.flightId).first())
     }
@@ -72,7 +71,7 @@ class FlightRepositoryTest {
     fun missingKeyIsReportedNotThrown() = runTest {
         harness.network.failure = FlightSourceError.MissingKey
         val result = repository.refresh(query, force = false)
-        assertTrue((result as RefreshResult.Failed).message.startsWith("Ключ SerpApi не задан"))
+        assertTrue((result as RefreshResult.Failed).message.startsWith("Токен Travelpayouts не задан"))
     }
 
     @Test
@@ -92,7 +91,7 @@ class FlightRepositoryTest {
         assertEquals(3, harness.network.calls)
 
         val shown = repository.observeSearch(query).first().flights.single()
-        harness.network.response = { RoomTestHarness.pricedResponse(1) }
+        harness.network.response = { q, at -> RoomTestHarness.pricedResult(q, at, 1) }
         harness.monotonicMillis += 15_000
         repository.refresh(query, force = true)
         assertTrue(harness.trips.save(shown) is SaveResult.Changed)
@@ -103,7 +102,7 @@ class FlightRepositoryTest {
         repository.refresh(query, force = false)
         repository.setFavorite(Fixtures.flight.flightId, enabled = true)
 
-        harness.network.response = { RoomTestHarness.pricedResponse(20_000) }
+        harness.network.response = { q, at -> RoomTestHarness.pricedResult(q, at, 20_000) }
         harness.monotonicMillis += 15_000
         repository.refresh(query, force = true)
 
@@ -118,7 +117,9 @@ class FlightRepositoryTest {
 
     @Test
     fun recentSearchesAndCachedNeighbourDates() = runTest {
-        harness.network.response = { if (it.date == query.date) Fixtures.serpApiResponse else RoomTestHarness.emptyResponse }
+        harness.network.response = { q, at ->
+            if (q.date == query.date) RoomTestHarness.defaultResult(q, at) else RoomTestHarness.emptyResult(q, at)
+        }
         for (date in listOf("2026-11-25", "2026-11-18", "2026-11-22", "2026-11-19")) {
             repository.refresh(query.copy(date = date), force = false)
             harness.advance(Duration.ofMinutes(1))

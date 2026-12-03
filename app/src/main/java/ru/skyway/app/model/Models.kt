@@ -3,7 +3,7 @@ package ru.skyway.app.model
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
-const val SOURCE_SERPAPI = "SerpApi / Google Flights"
+const val SOURCE_TRAVELPAYOUTS = "Aviasales / Travelpayouts"
 const val SOURCE_QR_IMPORT = "Импорт QR"
 const val IMPORT_SOURCE_LOCAL = "LOCAL"
 const val IMPORT_SOURCE_QR = "QR"
@@ -38,7 +38,7 @@ data class Flight(
     val baggage: String? = null,
     val fetchedAt: String,
     val providerObservedAt: String? = null,
-    val source: String = SOURCE_SERPAPI,
+    val source: String = SOURCE_TRAVELPAYOUTS,
     // Optional provider details for display; never part of the QR payload or flight identity.
     val airlineLogo: String? = null,
     val airplane: String? = null,

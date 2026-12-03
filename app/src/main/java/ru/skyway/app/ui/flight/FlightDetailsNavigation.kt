@@ -2,7 +2,7 @@ package ru.skyway.app.ui.flight
 
 import androidx.navigation.NavGraphBuilder
 import ru.skyway.app.ui.navigation.FlightDetails
-import ru.skyway.app.ui.navigation.skyWayComposable
+import androidx.navigation.compose.composable
 
 fun NavGraphBuilder.flightDetailsScreen(
     onOpenTrip: (String) -> Unit,
@@ -10,7 +10,7 @@ fun NavGraphBuilder.flightDetailsScreen(
     onShowMessage: (String) -> Unit,
     onRequestNotificationPermission: () -> Unit,
 ) {
-    skyWayComposable<FlightDetails> {
+    composable<FlightDetails> {
         FlightDetailsRoute(
             onOpenTrip = onOpenTrip,
             onNavigateBack = onNavigateBack,

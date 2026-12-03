@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import ru.skyway.app.data.settings.SettingsRepository
-import ru.skyway.app.data.settings.UserSettings
+import ru.skyway.app.model.UserSettings
 
 sealed interface MainUiState {
     /** Settings are still being read; the splash screen stays up meanwhile. */

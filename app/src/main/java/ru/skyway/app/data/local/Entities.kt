@@ -210,3 +210,19 @@ data class FlightWithAirports(
     @Relation(parentColumn = "flightId", entityColumn = "flightId")
     val amenities: List<FlightAmenityEntity>,
 )
+
+/** One search result entry joined with its full flight details. */
+data class SearchResultWithFlight(
+    @Embedded val result: SearchResultEntity,
+    @Relation(entity = FlightEntity::class, parentColumn = "flightId", entityColumn = "flightId")
+    val flight: FlightWithAirports,
+)
+
+/** Atomic Room snapshot of a search with its ordered flights and price history. */
+data class SearchWithDetails(
+    @Embedded val search: SearchEntity,
+    @Relation(entity = SearchResultEntity::class, parentColumn = "searchKey", entityColumn = "searchKey")
+    val results: List<SearchResultWithFlight>,
+    @Relation(parentColumn = "searchKey", entityColumn = "searchKey")
+    val priceHistory: List<PriceHistoryEntity>,
+)

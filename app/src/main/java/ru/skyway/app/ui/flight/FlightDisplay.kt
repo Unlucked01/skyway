@@ -2,7 +2,7 @@ package ru.skyway.app.ui.flight
 
 import ru.skyway.app.model.CarbonEmissions
 import ru.skyway.app.model.Flight
-import ru.skyway.app.model.SOURCE_SERPAPI
+import ru.skyway.app.model.SOURCE_TRAVELPAYOUTS
 
 /** Presentation of provider fields (SerpApi sends English amenity notes). Pure, unit-tested. */
 enum class AmenityKind { WIFI, POWER, VIDEO, OTHER }
@@ -54,6 +54,6 @@ fun CarbonEmissions.differenceLabel(): String? = differencePercent?.let { percen
 }
 
 fun Flight.sourceCaption(): String {
-    val origin = if (source == SOURCE_SERPAPI) "Данные Google Flights." else "Источник: $source."
+    val origin = if (source == SOURCE_TRAVELPAYOUTS) "Данные Aviasales / Travelpayouts." else "Источник: $source."
     return "$origin Сохраняется план поездки, билет не покупается."
 }

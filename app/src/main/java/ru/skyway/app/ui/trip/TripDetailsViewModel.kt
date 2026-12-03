@@ -1,7 +1,5 @@
 package ru.skyway.app.ui.trip
 
-import android.net.Uri
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
@@ -21,6 +19,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import ru.skyway.app.appContainer
@@ -28,6 +27,7 @@ import ru.skyway.app.data.repository.FlightRepository
 import ru.skyway.app.data.repository.TripRepository
 import ru.skyway.app.model.Flight
 import ru.skyway.app.model.IMPORT_SOURCE_QR
+import ru.skyway.app.model.QrMatrix
 import ru.skyway.app.model.SavedTrip
 import ru.skyway.app.model.daysUntilDeparture
 import ru.skyway.app.sharing.TripImageExporter
@@ -39,7 +39,7 @@ sealed interface TripDetailsUiState {
     data object NotFound : TripDetailsUiState
     data class Content(
         val trip: SavedTrip,
-        val qr: ImageBitmap?,
+        val qr: QrMatrix?,
         val isExporting: Boolean = false,
         /** Same flight in the latest cached search; null when it is no longer cached. */
         val latestPrice: CachedPrice? = null,
@@ -60,21 +60,21 @@ data class CachedPrice(val priceMinor: Long, val fetchedAt: String)
 sealed interface TripDetailsEvent {
     data object Share : TripDetailsEvent
     data object SaveImage : TripDetailsEvent
-    data class ImageDestinationChosen(val uri: Uri?) : TripDetailsEvent
+    data class ImageDestinationChosen(val uri: String?) : TripDetailsEvent
     data object AddToCalendar : TripDetailsEvent
     data object DeleteConfirmed : TripDetailsEvent
     data object BackClicked : TripDetailsEvent
 }
 
 sealed interface TripDetailsEffect {
-    data class ShareImage(val uri: Uri) : TripDetailsEffect
+    data class ShareImage(val uri: String) : TripDetailsEffect
     data class PickImageDestination(val suggestedName: String) : TripDetailsEffect
     data class OpenCalendar(val flight: Flight) : TripDetailsEffect
     data class ShowMessage(val text: String) : TripDetailsEffect
     data object NavigateBack : TripDetailsEffect
 }
 
-private data class TripWithQr(val trip: SavedTrip, val qr: ImageBitmap?)
+private data class TripWithQr(val trip: SavedTrip, val qr: QrMatrix?)
 
 class TripDetailsViewModel(
     private val tripId: String,
@@ -88,11 +88,15 @@ class TripDetailsViewModel(
     private val _effects = Channel<TripDetailsEffect>(Channel.BUFFERED)
     val effects: Flow<TripDetailsEffect> = _effects.receiveAsFlow()
 
-    private val tripWithQr = tripRepository.observeTrip(tripId).map { trip -> trip?.let { TripWithQr(it, renderQr(it)) } }
+    // Single shared upstream subscription to Room for both QR rendering and live price join.
+    private val sharedTrip = tripRepository.observeTrip(tripId)
+        .shareIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), replay = 1)
+
+    private val tripWithQr = sharedTrip.map { trip -> trip?.let { TripWithQr(it, renderQr(it)) } }
 
     // Follows the trip's flightId into the flights table (Room only, no network).
     @OptIn(ExperimentalCoroutinesApi::class)
-    private val latestPrice = tripRepository.observeTrip(tripId)
+    private val latestPrice = sharedTrip
         .map { it?.flight?.flightId }
         .distinctUntilChanged()
         .flatMapLatest { flightId ->
@@ -138,9 +142,9 @@ class TripDetailsViewModel(
         }
     }
 
-    private suspend fun renderQr(trip: SavedTrip): ImageBitmap? =
+    private suspend fun renderQr(trip: SavedTrip): QrMatrix? =
         try {
-            exporter.qrImage(trip)
+            exporter.qrMatrix(trip)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

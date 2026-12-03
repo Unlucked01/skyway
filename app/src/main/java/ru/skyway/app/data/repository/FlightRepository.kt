@@ -2,7 +2,6 @@ package ru.skyway.app.data.repository
 
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
@@ -14,11 +13,9 @@ import ru.skyway.app.data.local.toAmenityEntities
 import ru.skyway.app.data.local.toDomain
 import ru.skyway.app.data.local.toEntity
 import ru.skyway.app.data.local.toPriceHistoryEntities
-import ru.skyway.app.data.local.toPriceInsights
 import ru.skyway.app.data.local.toSearchEntity
 import ru.skyway.app.data.remote.FlightNetworkDataSource
 import ru.skyway.app.data.remote.FlightSourceException
-import ru.skyway.app.data.remote.SerpApiMapper
 import ru.skyway.app.data.remote.userMessage
 import ru.skyway.app.model.DatePrice
 import ru.skyway.app.model.Flight
@@ -64,16 +61,8 @@ class OfflineFirstFlightRepository(
     private val lastForcedAt = ConcurrentHashMap<String, Long>()
 
     override fun observeSearch(query: SearchQuery): Flow<SearchSnapshot> =
-        combine(
-            flightDao.observeSearchResults(query.key),
-            flightDao.observeSearch(query.key),
-            flightDao.observePriceHistory(query.key),
-        ) { rows, search, history ->
-            SearchSnapshot(
-                flights = rows.map { it.toDomain() },
-                fetchedAt = search?.fetchedAt,
-                priceInsights = search?.toPriceInsights(history),
-            )
+        flightDao.observeSearchSnapshot(query.key).map { details ->
+            details?.toDomain() ?: SearchSnapshot()
         }
 
     override fun observeRecentSearches(limit: Int): Flow<List<RecentSearch>> =
@@ -125,8 +114,12 @@ class OfflineFirstFlightRepository(
                 lastForcedAt[query.key] = monotonicMillis()
             }
             try {
-                val response = network.searchFlights(query, force)
-                val result = SerpApiMapper.toSearchResult(response, query, now(), airports.airportLookup())
+                val result = network.searchFlights(
+                    query = query,
+                    force = force,
+                    airports = airports.airportLookup(),
+                    fetchedAt = now(),
+                )
                 flightDao.applySearch(
                     search = result.toSearchEntity(query),
                     flights = result.flights.map { it.toEntity() },

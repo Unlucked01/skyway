@@ -117,4 +117,15 @@ class ScannerViewModelTest {
 
         assertEquals(true, viewModel.uiState.value.isScanning)
     }
+
+    @Test
+    fun pickedImageDecodesQrOnPureJvm() = runTest {
+        val reader = FakeQrImageReader { payload }
+        val viewModel = ScannerViewModel(trips, reader, savedStateHandle)
+
+        viewModel.onEvent(ScannerEvent.ImagePicked("content://media/picker/qr.png"))
+
+        assertEquals(Fixtures.trip.tripId, viewModel.uiState.value.preview?.tripId)
+        assertEquals(ScannerEffect.CodeFound, viewModel.effects.first())
+    }
 }

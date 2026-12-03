@@ -2,7 +2,7 @@ package ru.skyway.app.ui.favorites
 
 import androidx.navigation.NavGraphBuilder
 import ru.skyway.app.ui.navigation.Favorites
-import ru.skyway.app.ui.navigation.skyWayComposable
+import androidx.navigation.compose.composable
 
 fun NavGraphBuilder.favoritesScreen(
     onOpenFlight: (String) -> Unit,
@@ -10,7 +10,7 @@ fun NavGraphBuilder.favoritesScreen(
     onShowMessage: (String) -> Unit,
     onShowUndo: (message: String, onUndo: () -> Unit) -> Unit,
 ) {
-    skyWayComposable<Favorites> {
+    composable<Favorites> {
         FavoritesRoute(
             onOpenFlight = onOpenFlight,
             onOpenSearch = onOpenSearch,

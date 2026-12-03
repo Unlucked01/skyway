@@ -6,9 +6,11 @@ import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import ru.skyway.app.BuildConfig
+import ru.skyway.app.data.local.RoomTransactionRunner
 import ru.skyway.app.data.local.SkyWayDatabase
-import ru.skyway.app.data.remote.SerpApiNetworkDataSource
-import ru.skyway.app.data.remote.SerpApiService
+import ru.skyway.app.data.remote.FlightNetworkDataSource
+import ru.skyway.app.data.remote.TravelpayoutsNetworkDataSource
+import ru.skyway.app.data.remote.TravelpayoutsService
 import ru.skyway.app.data.repository.AirportRepository
 import ru.skyway.app.data.repository.FlightRepository
 import ru.skyway.app.data.repository.OfflineFirstFlightRepository
@@ -19,10 +21,14 @@ import ru.skyway.app.data.settings.DataStoreSettingsRepository
 import ru.skyway.app.data.settings.SettingsRepository
 import ru.skyway.app.model.Airport
 import ru.skyway.app.model.Wire
+import ru.skyway.app.notifications.AndroidDepartureNotificationDisplayer
+import ru.skyway.app.notifications.DepartureNotificationDisplayer
 import ru.skyway.app.notifications.WorkManagerTripReminderScheduler
 import ru.skyway.app.scanner.MlKitQrImageReader
 import ru.skyway.app.scanner.QrImageReader
+import ru.skyway.app.sharing.AndroidExternalAppLauncher
 import ru.skyway.app.sharing.AndroidTripImageExporter
+import ru.skyway.app.sharing.ExternalAppLauncher
 import ru.skyway.app.sharing.TripImageExporter
 import java.util.concurrent.TimeUnit
 
@@ -34,6 +40,8 @@ interface AppContainer {
     val settingsRepository: SettingsRepository
     val tripImageExporter: TripImageExporter
     val qrImageReader: QrImageReader
+    val externalAppLauncher: ExternalAppLauncher
+    val notificationDisplayer: DepartureNotificationDisplayer
 }
 
 class DefaultAppContainer(context: Context) : AppContainer {
@@ -41,21 +49,28 @@ class DefaultAppContainer(context: Context) : AppContainer {
 
     val database: SkyWayDatabase by lazy { SkyWayDatabase.build(appContext) }
 
-    private val serpApiService: SerpApiService by lazy {
+    private val travelpayoutsService: TravelpayoutsService by lazy {
         val client = OkHttpClient.Builder()
             .callTimeout(35, TimeUnit.SECONDS)
             .retryOnConnectionFailure(false)
             .build()
         Retrofit.Builder()
-            .baseUrl(SerpApiService.BASE_URL)
+            .baseUrl(TravelpayoutsService.BASE_URL)
             .client(client)
             .addConverterFactory(Wire.json.asConverterFactory("application/json".toMediaType()))
             .build()
-            .create(SerpApiService::class.java)
+            .create(TravelpayoutsService::class.java)
+    }
+
+    private val flightNetworkDataSource: FlightNetworkDataSource by lazy {
+        TravelpayoutsNetworkDataSource(
+            service = travelpayoutsService,
+            apiToken = BuildConfig.TRAVELPAYOUTS_API_TOKEN,
+        )
     }
 
     override val airportRepository: AirportRepository by lazy {
-        RoomAirportRepository(database.airportDao()) {
+        RoomAirportRepository(dao = database.airportDao()) {
             val text = appContext.assets.open("airports.json").bufferedReader().use { it.readText() }
             Wire.json.decodeFromString<List<Airport>>(text)
         }
@@ -65,13 +80,22 @@ class DefaultAppContainer(context: Context) : AppContainer {
         OfflineFirstFlightRepository(
             flightDao = database.flightDao(),
             favoriteDao = database.favoriteDao(),
-            network = SerpApiNetworkDataSource(serpApiService, BuildConfig.SERPAPI_API_KEY),
+            network = flightNetworkDataSource,
             airports = airportRepository,
         )
     }
 
+    override val notificationDisplayer: DepartureNotificationDisplayer by lazy {
+        AndroidDepartureNotificationDisplayer(appContext)
+    }
+
     override val tripRepository: TripRepository by lazy {
-        RoomTripRepository(database, reminders = WorkManagerTripReminderScheduler(appContext))
+        RoomTripRepository(
+            tripDao = database.tripDao(),
+            flightDao = database.flightDao(),
+            transactions = RoomTransactionRunner(database),
+            reminders = WorkManagerTripReminderScheduler(appContext, notificationDisplayer),
+        )
     }
 
     override val settingsRepository: SettingsRepository by lazy { DataStoreSettingsRepository(appContext) }
@@ -79,4 +103,6 @@ class DefaultAppContainer(context: Context) : AppContainer {
     override val tripImageExporter: TripImageExporter by lazy { AndroidTripImageExporter(appContext) }
 
     override val qrImageReader: QrImageReader by lazy { MlKitQrImageReader(appContext) }
+
+    override val externalAppLauncher: ExternalAppLauncher by lazy { AndroidExternalAppLauncher(appContext) }
 }

@@ -75,7 +75,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.delay
-import ru.skyway.app.data.settings.ThemeMode
+import ru.skyway.app.model.ThemeMode
 import ru.skyway.app.model.Flight
 import ru.skyway.app.model.clockTime
 import ru.skyway.app.model.departureDayLabel
@@ -85,12 +85,9 @@ import ru.skyway.app.model.localDate
 import ru.skyway.app.model.priceLabel
 import ru.skyway.app.model.shortCity
 import ru.skyway.app.model.weekdayDayMonth
-import ru.skyway.app.sharing.SystemIntents
+import ru.skyway.app.sharing.AndroidExternalAppLauncher
+import ru.skyway.app.sharing.ExternalAppLauncher
 import ru.skyway.app.ui.common.ObserveAsEvents
-import ru.skyway.app.ui.common.SharedKeys
-import ru.skyway.app.ui.common.entrance
-import ru.skyway.app.ui.common.rememberEntranceClock
-import ru.skyway.app.ui.common.sharedText
 import ru.skyway.app.ui.components.FavoriteButton
 import ru.skyway.app.ui.components.InfoRow
 import ru.skyway.app.ui.components.InfoValue
@@ -100,8 +97,6 @@ import ru.skyway.app.ui.components.Pill
 import ru.skyway.app.ui.components.SkyWayTopBar
 import ru.skyway.app.ui.components.TabularNums
 import ru.skyway.app.ui.preview.PreviewData
-import ru.skyway.app.ui.theme.EmphasizedEasing
-import ru.skyway.app.ui.theme.MotionDurations
 import ru.skyway.app.ui.theme.SkyWayTheme
 
 @Composable
@@ -111,15 +106,15 @@ fun FlightDetailsRoute(
     onShowMessage: (String) -> Unit,
     onRequestNotificationPermission: () -> Unit,
     viewModel: FlightDetailsViewModel = viewModel(factory = FlightDetailsViewModel.Factory),
+    externalAppLauncher: ExternalAppLauncher = AndroidExternalAppLauncher(LocalContext.current),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val context = LocalContext.current
     ObserveAsEvents(viewModel.effects) { effect ->
         when (effect) {
             is FlightDetailsEffect.OpenTrip -> onOpenTrip(effect.tripId)
             is FlightDetailsEffect.ShowMessage -> onShowMessage(effect.text)
             is FlightDetailsEffect.OpenCalendar ->
-                if (!SystemIntents.addToCalendar(context, effect.flight)) {
+                if (!externalAppLauncher.addToCalendar(effect.flight)) {
                     onShowMessage("Не найдено приложение календаря")
                 }
             FlightDetailsEffect.RequestNotificationPermission -> onRequestNotificationPermission()
@@ -166,7 +161,6 @@ fun FlightDetailsScreen(state: FlightDetailsUiState, onEvent: (FlightDetailsEven
 
 @Composable
 private fun FlightDetailsContent(flight: Flight, modifier: Modifier) {
-    val entrance = rememberEntranceClock()
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -177,10 +171,10 @@ private fun FlightDetailsContent(flight: Flight, modifier: Modifier) {
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
-            PriceHero(flight, Modifier.entrance(entrance, 0))
-            VerticalTimeline(flight, Modifier.entrance(entrance, 1))
+            PriceHero(flight)
+            VerticalTimeline(flight)
         }
-        Column(Modifier.entrance(entrance, 2)) {
+        Column {
             HorizontalDivider(color = MaterialTheme.colorScheme.surfaceContainerHigh)
             InfoRow(Icons.Outlined.Flight, "Авиакомпания") { InfoValue(flight.airline) }
             flight.aircraftLabel()?.let { InfoRow(Icons.Outlined.AirlineSeatReclineNormal, "Самолёт") { InfoValue(it) } }
@@ -230,7 +224,6 @@ private fun PriceHero(flight: Flight, modifier: Modifier = Modifier) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 flight.priceLabel(),
-                modifier = Modifier.sharedText(SharedKeys.price(flight.flightId)),
                 style = TabularNums,
                 fontSize = 34.sp,
                 lineHeight = 42.sp,
@@ -248,22 +241,10 @@ private fun PriceHero(flight: Flight, modifier: Modifier = Modifier) {
     }
 }
 
-/** Departure → arrival; the line draws in and the arrival dot pulses (mockup keyframes grow/ping). */
+/** Departure → arrival vertical timeline. */
 @Composable
 private fun VerticalTimeline(flight: Flight, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
-    val inspection = LocalInspectionMode.current
-    val line = remember { Animatable(if (inspection) 1f else 0f) }
-    LaunchedEffect(Unit) {
-        delay(250)
-        line.animateTo(1f, tween(MotionDurations.LONG, easing = EmphasizedEasing))
-    }
-    val ping by rememberInfiniteTransition(label = "ping").animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(1_600, easing = LinearEasing), RepeatMode.Restart, StartOffset(800)),
-        label = "pingProgress",
-    )
     Row(modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         Column(
             modifier = Modifier
@@ -278,30 +259,13 @@ private fun VerticalTimeline(flight: Flight, modifier: Modifier = Modifier) {
                     .padding(vertical = 4.dp)
                     .width(2.dp)
                     .weight(1f)
-                    .graphicsLayer {
-                        transformOrigin = TransformOrigin(0.5f, 0f)
-                        scaleY = line.value
-                    }
                     .background(Brush.verticalGradient(listOf(colors.primary, colors.tertiary)), RoundedCornerShape(1.dp)),
             )
-            Box(
-                Modifier
-                    .size(12.dp)
-                    .drawBehind {
-                        if (!inspection) {
-                            drawCircle(
-                                color = colors.primary.copy(alpha = 1f - ping),
-                                radius = size.minDimension / 2 + 8.dp.toPx() * ping,
-                            )
-                        }
-                    }
-                    .background(colors.tertiary, CircleShape),
-            )
+            Box(Modifier.size(12.dp).background(colors.tertiary, CircleShape))
         }
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             TimelineStop(
                 time = clockTime(flight.departureUtc, flight.origin.timezone),
-                timeKey = SharedKeys.departure(flight.flightId),
                 iata = flight.origin.iata,
                 place = "${flight.origin.shortCity} · ${flight.departureDayLabel()}",
             )
@@ -314,7 +278,6 @@ private fun VerticalTimeline(flight: Flight, modifier: Modifier = Modifier) {
             val arrivalDay = localDate(flight.arrivalUtc, flight.destination.timezone)?.let(::weekdayDayMonth).orEmpty()
             TimelineStop(
                 time = clockTime(flight.arrivalUtc, flight.destination.timezone),
-                timeKey = SharedKeys.arrival(flight.flightId),
                 iata = flight.destination.iata,
                 place = "${flight.destination.shortCity} · $arrivalDay",
             )
@@ -323,10 +286,10 @@ private fun VerticalTimeline(flight: Flight, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun TimelineStop(time: String, timeKey: String, iata: String, place: String) {
+private fun TimelineStop(time: String, iata: String, place: String) {
     Column {
         Row(verticalAlignment = Alignment.Bottom) {
-            Text(time, modifier = Modifier.sharedText(timeKey), style = TabularNums, fontSize = 22.sp, lineHeight = 28.sp)
+            Text(time, style = TabularNums, fontSize = 22.sp, lineHeight = 28.sp)
             Text(
                 " $iata",
                 fontSize = 16.sp,

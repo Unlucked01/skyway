@@ -1,7 +1,5 @@
 package ru.skyway.app.ui.components
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -16,32 +14,23 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.QrCode2
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.delay
 import ru.skyway.app.model.Flight
 import ru.skyway.app.model.clockTime
 import ru.skyway.app.model.durationLabel
 import ru.skyway.app.model.shortCity
 import ru.skyway.app.model.shortMonth
 import ru.skyway.app.ui.preview.PreviewData
-import ru.skyway.app.ui.theme.EmphasizedEasing
-import ru.skyway.app.ui.theme.MotionDurations
 import ru.skyway.app.ui.theme.SkyWayTheme
 import java.time.LocalDate
 
@@ -79,24 +68,14 @@ fun QrTag(modifier: Modifier = Modifier) {
     )
 }
 
-/**
- * Departure — line — arrival in one row (Trips hero card and the scanner sheet).
- * The line draws itself in from the left once, like the mockups' `grow` keyframes.
- */
+/** Departure — line — arrival in one row (Trips hero card and the scanner sheet). */
 @Composable
 fun HorizontalFlightTimeline(
     flight: Flight,
     contentColor: Color,
     modifier: Modifier = Modifier,
     timeSize: TextUnit = 26.sp,
-    lineDelayMillis: Long = 250,
 ) {
-    val inspection = LocalInspectionMode.current
-    val line = remember { Animatable(if (inspection) 1f else 0f) }
-    LaunchedEffect(Unit) {
-        delay(lineDelayMillis)
-        line.animateTo(1f, tween(MotionDurations.LONG, easing = EmphasizedEasing))
-    }
     val timeStyle = MaterialTheme.typography.headlineSmall.merge(TabularNums)
         .copy(fontSize = timeSize, lineHeight = timeSize * 1.25f, fontWeight = FontWeight.Medium)
     val placeStyle = MaterialTheme.typography.bodyMedium
@@ -123,10 +102,6 @@ fun HorizontalFlightTimeline(
                     Modifier
                         .weight(1f)
                         .height(2.dp)
-                        .graphicsLayer {
-                            transformOrigin = TransformOrigin(0f, 0.5f)
-                            scaleX = line.value
-                        }
                         .background(contentColor.copy(alpha = 0.5f)),
                 )
                 Box(Modifier.size(8.dp).background(contentColor, CircleShape))

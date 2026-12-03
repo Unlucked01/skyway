@@ -6,7 +6,6 @@ import okhttp3.Headers.Companion.headersOf
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -15,13 +14,20 @@ import retrofit2.Response
 import ru.skyway.app.testing.Fixtures
 import java.io.IOException
 import java.net.SocketTimeoutException
+import java.time.Instant
 
-/** Ported from backend/tests/test_api.py and the former ErrorTextTest. */
-class SerpApiNetworkDataSourceTest {
-    private class FakeService(private val answer: () -> SerpApiResponse) : SerpApiService {
-        val calls = mutableListOf<Map<String, String>>()
-        override suspend fun search(parameters: Map<String, String>): SerpApiResponse {
-            calls += parameters
+class TravelpayoutsNetworkDataSourceTest {
+    private val query = Fixtures.travelpayoutsQuery
+    private val fetchedAt = Instant.parse("2026-11-05T00:00:00Z")
+
+    private class FakeService(private val answer: () -> TravelpayoutsResponse) : TravelpayoutsService {
+        val calls = mutableListOf<Pair<String, Map<String, String>>>()
+
+        override suspend fun pricesForDates(
+            token: String,
+            parameters: Map<String, String>,
+        ): TravelpayoutsResponse {
+            calls += token to parameters
             return answer()
         }
     }
@@ -33,39 +39,47 @@ class SerpApiNetworkDataSourceTest {
             .message("HTTP $code")
             .protocol(okhttp3.Protocol.HTTP_1_1)
             .headers(headersOf(*headers.flatMap { listOf(it.key, it.value) }.toTypedArray()))
-            .request(okhttp3.Request.Builder().url("https://serpapi.com/search.json").build())
+            .request(okhttp3.Request.Builder().url("https://api.travelpayouts.com/aviasales/v3/prices_for_dates").build())
             .build()
-        return HttpException(Response.error<SerpApiResponse>(body, raw))
+        return HttpException(Response.error<TravelpayoutsResponse>(body, raw))
     }
 
     private suspend fun errorFor(failure: Throwable): FlightSourceError {
-        val source = SerpApiNetworkDataSource(FakeService { throw failure }, apiKey = "secret")
-        val error = runCatching { source.searchFlights(Fixtures.query, force = false) }.exceptionOrNull()
+        val source = TravelpayoutsNetworkDataSource(FakeService { throw failure }, apiToken = "secret")
+        val error = runCatching {
+            source.searchFlights(query, force = false, airports = Fixtures.airports, fetchedAt = fetchedAt)
+        }.exceptionOrNull()
         return (error as FlightSourceException).error
     }
 
     @Test
-    fun missingKeyFailsBeforeNetwork() = runTest {
-        val service = FakeService { Fixtures.serpApiResponse }
-        val source = SerpApiNetworkDataSource(service, apiKey = " ")
+    fun missingTokenFailsBeforeNetwork() = runTest {
+        val service = FakeService { Fixtures.travelpayoutsResponse }
+        val source = TravelpayoutsNetworkDataSource(service, apiToken = " ")
 
-        val error = runCatching { source.searchFlights(Fixtures.query, force = false) }.exceptionOrNull()
+        val error = runCatching {
+            source.searchFlights(query, force = false, airports = Fixtures.airports, fetchedAt = fetchedAt)
+        }.exceptionOrNull()
 
         assertEquals(FlightSourceError.MissingKey, (error as FlightSourceException).error)
         assertTrue(service.calls.isEmpty())
-        assertTrue(error.error.userMessage().startsWith("Ключ SerpApi не задан"))
+        assertTrue(error.error.userMessage().startsWith("Токен Travelpayouts не задан"))
     }
 
     @Test
-    fun forcePassesNoCache() = runTest {
-        val service = FakeService { Fixtures.serpApiResponse }
-        val source = SerpApiNetworkDataSource(service, apiKey = "secret")
+    fun sendsAccessTokenHeaderAndNormalizesResponse() = runTest {
+        val service = FakeService { Fixtures.travelpayoutsResponse }
+        val source = TravelpayoutsNetworkDataSource(service, apiToken = "tp-token")
 
-        source.searchFlights(Fixtures.query, force = true)
-        source.searchFlights(Fixtures.query, force = false)
+        val result = source.searchFlights(query, force = false, airports = Fixtures.airports, fetchedAt = fetchedAt)
 
-        assertEquals("true", service.calls[0]["no_cache"])
-        assertFalse(service.calls[1].containsKey("no_cache"))
+        assertEquals(1, service.calls.size)
+        assertEquals("tp-token", service.calls.single().first)
+        assertEquals("CDG", service.calls.single().second["origin"])
+        assertEquals("FRA", service.calls.single().second["destination"])
+        assertEquals("2026-11-20", service.calls.single().second["departure_at"])
+        assertEquals("true", service.calls.single().second["direct"])
+        assertEquals(2, result.flights.size)
     }
 
     @Test

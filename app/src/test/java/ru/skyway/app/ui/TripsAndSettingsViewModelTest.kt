@@ -6,7 +6,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
-import ru.skyway.app.data.settings.ThemeMode
+import ru.skyway.app.model.ThemeMode
 import ru.skyway.app.testing.FakeFlightRepository
 import ru.skyway.app.testing.FakeSettingsRepository
 import ru.skyway.app.testing.FakeTripRepository

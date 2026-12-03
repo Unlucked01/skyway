@@ -15,13 +15,30 @@ import androidx.core.net.toUri
 import ru.skyway.app.MainActivity
 import ru.skyway.app.R
 import ru.skyway.app.data.reminders.ReminderPlanner
+import ru.skyway.app.model.DeepLinks
 import ru.skyway.app.model.SavedTrip
 import ru.skyway.app.model.clockTime
 import ru.skyway.app.model.durationLabel
 import ru.skyway.app.model.routeLabel
-import ru.skyway.app.ui.navigation.TripDetails
 import java.time.Duration
 import java.time.Instant
+
+/** Mockable boundary for posting and cancelling departure reminder notifications. */
+interface DepartureNotificationDisplayer {
+    fun createChannels()
+    fun showDayBefore(trip: SavedTrip)
+    fun showCountdown(trip: SavedTrip, now: Instant)
+    fun cancel(tripId: String)
+}
+
+class AndroidDepartureNotificationDisplayer(context: Context) : DepartureNotificationDisplayer {
+    private val appContext = context.applicationContext
+
+    override fun createChannels() = DepartureNotifications.createChannels(appContext)
+    override fun showDayBefore(trip: SavedTrip) = DepartureNotifications.showDayBefore(appContext, trip)
+    override fun showCountdown(trip: SavedTrip, now: Instant) = DepartureNotifications.showCountdown(appContext, trip, now)
+    override fun cancel(tripId: String) = DepartureNotifications.cancel(appContext, tripId)
+}
 
 /** Channels and notifications for departure reminders. Tapping opens skyway://trip/{id}. */
 object DepartureNotifications {
@@ -113,7 +130,7 @@ object DepartureNotifications {
     }
 
     private fun openTripIntent(context: Context, tripId: String): PendingIntent {
-        val intent = Intent(Intent.ACTION_VIEW, "${TripDetails.DEEP_LINK_BASE}/$tripId".toUri(), context, MainActivity::class.java)
+        val intent = Intent(Intent.ACTION_VIEW, DeepLinks.tripUri(tripId).toUri(), context, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
         return PendingIntent.getActivity(
             context,

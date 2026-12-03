@@ -8,13 +8,13 @@ plugins {
     id("com.google.devtools.ksp")
 }
 
-// SerpApi key: -PSERPAPI_API_KEY=... or SERPAPI_API_KEY=... in local.properties (git-ignored).
+// Travelpayouts API token: -PTRAVELPAYOUTS_API_TOKEN=... or TRAVELPAYOUTS_API_TOKEN=... in local.properties (git-ignored).
 val localProperties = Properties().apply {
     val file = rootProject.file("local.properties")
     if (file.isFile) file.inputStream().use(::load)
 }
-val serpApiKey: String = providers.gradleProperty("SERPAPI_API_KEY").orNull
-    ?: localProperties.getProperty("SERPAPI_API_KEY")
+val travelpayoutsApiToken: String = providers.gradleProperty("TRAVELPAYOUTS_API_TOKEN").orNull
+    ?: localProperties.getProperty("TRAVELPAYOUTS_API_TOKEN")
     ?: ""
 
 android {
@@ -28,7 +28,7 @@ android {
         versionCode = 1
         versionName = "1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        buildConfigField("String", "SERPAPI_API_KEY", "\"${serpApiKey.trim()}\"")
+        buildConfigField("String", "TRAVELPAYOUTS_API_TOKEN", "\"${travelpayoutsApiToken.trim()}\"")
     }
 
     buildFeatures {
