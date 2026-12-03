@@ -2,6 +2,7 @@ package ru.skyway.app.ui.results
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -15,6 +16,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -36,10 +38,12 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -54,7 +58,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import ru.skyway.app.model.ThemeMode
 import ru.skyway.app.model.SearchQuery
 import ru.skyway.app.model.compactRubles
+import ru.skyway.app.model.departureDayLabel
 import ru.skyway.app.model.deviceLocalTime
+import ru.skyway.app.model.durationLabel
 import ru.skyway.app.model.flightsCountLabel
 import ru.skyway.app.model.shortWeekday
 import ru.skyway.app.model.weekdayDayMonth
@@ -63,7 +69,9 @@ import ru.skyway.app.ui.common.SkeletonBlock
 import ru.skyway.app.ui.common.rememberShimmerBrush
 import ru.skyway.app.ui.components.EmptyState
 import ru.skyway.app.ui.components.FlightRow
+import ru.skyway.app.ui.components.SectionHeader
 import ru.skyway.app.ui.components.SkyWayTopBar
+import ru.skyway.app.ui.components.SwipeFlightActionsBox
 import ru.skyway.app.ui.preview.PreviewData
 import ru.skyway.app.ui.theme.SkyWayTheme
 import java.time.LocalDate
@@ -74,6 +82,7 @@ fun ResultsRoute(
     onOpenDate: (SearchQuery) -> Unit,
     onNavigateBack: () -> Unit,
     onShowMessage: (String) -> Unit,
+    onRequestNotificationPermission: () -> Unit = {},
     viewModel: ResultsViewModel = viewModel(factory = ResultsViewModel.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -82,6 +91,7 @@ fun ResultsRoute(
             is ResultsEffect.ShowMessage -> onShowMessage(effect.text)
             is ResultsEffect.OpenFlight -> onOpenFlight(effect.flightId)
             is ResultsEffect.OpenDate -> onOpenDate(effect.query)
+            ResultsEffect.RequestNotificationPermission -> onRequestNotificationPermission()
             ResultsEffect.NavigateBack -> onNavigateBack()
         }
     }
@@ -123,17 +133,33 @@ fun ResultsScreen(state: ResultsUiState, onEvent: (ResultsEvent) -> Unit, modifi
                 DateStrip(state.dateStrip, state.query.date) { onEvent(ResultsEvent.DateSelected(it)) }
             }
             state.fetchedAt?.let { fetchedAt ->
-                Caption("${flightsCountLabel(state.flights.size)} · обновлено в ${deviceLocalTime(fetchedAt, "HH:mm")}")
+                val total = state.flights.size + state.nearbyFlights.size
+                Caption("${flightsCountLabel(total)} · обновлено в ${deviceLocalTime(fetchedAt, "HH:mm")}")
             }
-            // Replaces the old "Обновить" button; the 15 s cooldown answer still comes as a snackbar.
+            // Replaces the old "Обновить" button; horizontal swipe on empty area switches date (left = prev, right = next).
             PullToRefreshBox(
                 isRefreshing = state.isRefreshing,
                 onRefresh = { onEvent(ResultsEvent.Refresh) },
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .pointerInput(state.query.date) {
+                        var totalDrag = 0f
+                        val thresholdPx = 64.dp.toPx()
+                        detectHorizontalDragGestures(
+                            onDragStart = { totalDrag = 0f },
+                            onHorizontalDrag = { _, dragAmount -> totalDrag += dragAmount },
+                            onDragEnd = {
+                                when {
+                                    totalDrag < -thresholdPx -> onEvent(ResultsEvent.NextDay)
+                                    totalDrag > thresholdPx -> onEvent(ResultsEvent.PreviousDay)
+                                }
+                            },
+                        )
+                    },
             ) {
                 when {
                     state.isInitialLoading -> SkeletonList()
-                    state.flights.isEmpty() -> ResultsEmpty(state, onEvent)
+                    state.isEmpty -> ResultsEmpty(state, onEvent)
                     else -> FlightList(state, onEvent)
                 }
             }
@@ -163,11 +189,19 @@ private fun SortChips(selected: SortOrder, onEvent: (ResultsEvent) -> Unit) {
     }
 }
 
-/** Borderless days; the selected one is a primary pill, unknown prices read "—". */
+/** Scrollable month strip; auto-scrolls to keep the selected day in view. */
 @Composable
 private fun DateStrip(days: List<DateOption>, selectedDate: String, onSelect: (String) -> Unit) {
     val colors = MaterialTheme.colorScheme
+    val selectedIndex = days.indexOfFirst { it.date == selectedDate }.coerceAtLeast(0)
+    val listState = rememberLazyListState(initialFirstVisibleItemIndex = (selectedIndex - 2).coerceAtLeast(0))
+    LaunchedEffect(selectedDate) {
+        if (days.isNotEmpty()) {
+            listState.animateScrollToItem((selectedIndex - 2).coerceAtLeast(0))
+        }
+    }
     LazyRow(
+        state = listState,
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -218,17 +252,60 @@ private fun Caption(text: String) {
 private fun FlightList(state: ResultsUiState, onEvent: (ResultsEvent) -> Unit) {
     val best = state.bestFlightId
     LazyColumn(Modifier.fillMaxSize()) {
-        itemsIndexed(state.flights, key = { _, flight -> flight.flightId }) { _, flight ->
-            val isFavorite = flight.flightId in state.favoriteIds
-            FlightRow(
-                flight = flight,
-                isFavorite = isFavorite,
-                isBest = flight.flightId == best,
-                onClick = { onEvent(ResultsEvent.FlightClicked(flight.flightId)) },
-                onToggleFavorite = { onEvent(ResultsEvent.ToggleFavorite(flight.flightId, !isFavorite)) },
-                // Sorting re-orders with an item placement animation.
-                modifier = Modifier.animateItem(),
-            )
+        if (state.flights.isNotEmpty()) {
+            itemsIndexed(state.flights, key = { _, flight -> "day-${flight.flightId}" }) { _, flight ->
+                val isFavorite = flight.flightId in state.favoriteIds
+                val isInTrips = flight.flightId in state.savedFlightIds
+                SwipeFlightActionsBox(
+                    isFavorite = isFavorite,
+                    isInTrips = isInTrips,
+                    onToggleTrip = { onEvent(ResultsEvent.SaveTrip(flight)) },
+                    onToggleFavorite = { onEvent(ResultsEvent.ToggleFavorite(flight.flightId, !isFavorite)) },
+                    modifier = Modifier.animateItem(),
+                ) {
+                    FlightRow(
+                        flight = flight,
+                        isFavorite = isFavorite,
+                        isBest = flight.flightId == best,
+                        onClick = { onEvent(ResultsEvent.FlightClicked(flight.flightId)) },
+                        onToggleFavorite = { onEvent(ResultsEvent.ToggleFavorite(flight.flightId, !isFavorite)) },
+                    )
+                }
+            }
+        } else if (state.nearbyFlights.isNotEmpty()) {
+            item(key = "no-exact-day") {
+                Text(
+                    "На ${weekdayDayMonth(state.query.date)} прямых рейсов не найдено",
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        if (state.nearbyFlights.isNotEmpty()) {
+            item(key = "nearby-header") {
+                SectionHeader("В ближайшие дни", Modifier.animateItem())
+            }
+            itemsIndexed(state.nearbyFlights, key = { _, flight -> "nearby-${flight.flightId}" }) { _, flight ->
+                val isFavorite = flight.flightId in state.favoriteIds
+                val isInTrips = flight.flightId in state.savedFlightIds
+                SwipeFlightActionsBox(
+                    isFavorite = isFavorite,
+                    isInTrips = isInTrips,
+                    onToggleTrip = { onEvent(ResultsEvent.SaveTrip(flight)) },
+                    onToggleFavorite = { onEvent(ResultsEvent.ToggleFavorite(flight.flightId, !isFavorite)) },
+                    modifier = Modifier.animateItem(),
+                ) {
+                    FlightRow(
+                        flight = flight,
+                        isFavorite = isFavorite,
+                        isBest = flight.flightId == best,
+                        onClick = { onEvent(ResultsEvent.FlightClicked(flight.flightId)) },
+                        onToggleFavorite = { onEvent(ResultsEvent.ToggleFavorite(flight.flightId, !isFavorite)) },
+                        subtitle = "${flight.departureDayLabel()} · ${flight.airline} · ${flight.durationLabel()}",
+                    )
+                }
+            }
         }
     }
 }

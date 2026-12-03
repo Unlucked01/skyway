@@ -37,6 +37,9 @@ interface FlightRepository {
     /** Cached dates of the same route within ±[days] of the query date (no network). */
     fun observeCachedDates(query: SearchQuery, days: Long = 3): Flow<List<DatePrice>>
 
+    /** Cached flights of the same route in [fromDate, toDate], excluding [query.date]. */
+    fun observeNearbyFlights(query: SearchQuery, fromDate: String, toDate: String): Flow<List<Flight>> = flowOf(emptyList())
+
     fun observeFlight(flightId: String): Flow<Flight?>
     fun observeFavorites(): Flow<List<Flight>>
     fun observeFavoriteIds(): Flow<Set<String>>
@@ -77,6 +80,15 @@ class OfflineFirstFlightRepository(
             toDate = date.plusDays(days).toString(),
         ).map { rows -> rows.map { it.toDomain() } }
     }
+
+    override fun observeNearbyFlights(query: SearchQuery, fromDate: String, toDate: String): Flow<List<Flight>> =
+        flightDao.observeNearbyFlights(
+            originIata = query.origin,
+            destinationIata = query.destination,
+            fromDate = fromDate,
+            toDate = toDate,
+            excludeDate = query.date,
+        ).map { rows -> rows.map { it.toDomain() }.distinctBy { it.flightId } }
 
     override fun observeFlight(flightId: String): Flow<Flight?> =
         flightDao.observeFlight(flightId).map { it?.toDomain() }
@@ -126,6 +138,22 @@ class OfflineFirstFlightRepository(
                     amenities = result.flights.flatMap { it.toAmenityEntities() },
                     priceHistory = result.toPriceHistoryEntities(),
                 )
+                for ((date, dayFlights) in result.neighbouringDays) {
+                    val dayQuery = query.copy(date = date)
+                    val dayResult = ru.skyway.app.model.SearchResult(
+                        searchKey = dayQuery.key,
+                        fetchedAt = result.fetchedAt,
+                        flights = dayFlights,
+                        priceInsights = dayFlights.minOfOrNull { it.priceMinor }?.let {
+                            ru.skyway.app.model.PriceInsights(lowestPriceMinor = it)
+                        },
+                    )
+                    flightDao.applySearch(
+                        search = dayResult.toSearchEntity(dayQuery),
+                        flights = dayFlights.map { it.toEntity() },
+                        amenities = dayFlights.flatMap { it.toAmenityEntities() },
+                    )
+                }
                 RefreshResult.Updated
             } catch (e: CancellationException) {
                 throw e

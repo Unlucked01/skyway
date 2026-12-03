@@ -19,10 +19,16 @@ interface TravelpayoutsService {
 }
 
 object TravelpayoutsParameters {
-    fun build(query: SearchQuery): Map<String, String> = buildMap {
+    /** Exact date query (`YYYY-MM-DD`) so the selected day is always fetched when available. */
+    fun buildExactDate(query: SearchQuery): Map<String, String> = buildCommon(query, departureAt = query.date)
+
+    /** Whole-month query (`YYYY-MM`) to pre-populate neighbouring dates in Room for instant date switching. */
+    fun buildMonth(query: SearchQuery): Map<String, String> = buildCommon(query, departureAt = query.date.take(7))
+
+    private fun buildCommon(query: SearchQuery, departureAt: String): Map<String, String> = buildMap {
         put("origin", query.origin)
         put("destination", query.destination)
-        put("departure_at", query.date)
+        put("departure_at", departureAt)
         put("one_way", "true")
         put("direct", "true")
         put("currency", "rub")

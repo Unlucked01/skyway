@@ -51,6 +51,7 @@ fun SkyWayNavHost(
             },
             onNavigateBack = back,
             onShowMessage = actions.showMessage,
+            onRequestNotificationPermission = actions.requestNotificationPermission,
         )
         flightDetailsScreen(
             onOpenTrip = openTrip,

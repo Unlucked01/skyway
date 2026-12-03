@@ -38,7 +38,7 @@ class TravelpayoutsNetworkDataSource(
         val response = try {
             service.pricesForDates(
                 token = apiToken,
-                parameters = TravelpayoutsParameters.build(query),
+                parameters = TravelpayoutsParameters.buildExactDate(query),
             )
         } catch (e: HttpException) {
             throw FlightSourceException(e.toSourceError())
@@ -50,7 +50,20 @@ class TravelpayoutsNetworkDataSource(
         } catch (e: IOException) {
             throw FlightSourceException(FlightSourceError.Offline)
         }
-        return TravelpayoutsMapper.toSearchResult(response, query, fetchedAt, airports)
+        // Best-effort month prefetch so neighbouring dates (±3 days) get prices in Room immediately.
+        val monthResponse = runCatching {
+            service.pricesForDates(
+                token = apiToken,
+                parameters = TravelpayoutsParameters.buildMonth(query),
+            )
+        }.getOrNull()
+        return TravelpayoutsMapper.toSearchResult(
+            response = response,
+            query = query,
+            fetchedAt = fetchedAt,
+            airports = airports,
+            monthResponse = monthResponse,
+        )
     }
 }
 

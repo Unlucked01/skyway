@@ -73,12 +73,13 @@ class TravelpayoutsNetworkDataSourceTest {
 
         val result = source.searchFlights(query, force = false, airports = Fixtures.airports, fetchedAt = fetchedAt)
 
-        assertEquals(1, service.calls.size)
-        assertEquals("tp-token", service.calls.single().first)
-        assertEquals("CDG", service.calls.single().second["origin"])
-        assertEquals("FRA", service.calls.single().second["destination"])
-        assertEquals("2026-11-20", service.calls.single().second["departure_at"])
-        assertEquals("true", service.calls.single().second["direct"])
+        assertEquals(2, service.calls.size)
+        assertEquals("tp-token", service.calls[0].first)
+        assertEquals("CDG", service.calls[0].second["origin"])
+        assertEquals("FRA", service.calls[0].second["destination"])
+        assertEquals("2026-11-20", service.calls[0].second["departure_at"])
+        assertEquals("2026-11", service.calls[1].second["departure_at"])
+        assertEquals("true", service.calls[0].second["direct"])
         assertEquals(2, result.flights.size)
     }
 

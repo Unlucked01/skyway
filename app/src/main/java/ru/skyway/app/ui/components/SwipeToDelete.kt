@@ -7,7 +7,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.Luggage
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SwipeToDismissBox
@@ -24,6 +27,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
@@ -75,6 +80,104 @@ fun SwipeToDeleteBox(
                         fontWeight = FontWeight.Medium,
                     )
                 }
+            }
+        },
+    ) {
+        Box(Modifier.background(MaterialTheme.colorScheme.surface)) { content() }
+    }
+}
+
+/**
+ * Bidirectional snap-back swipe actions on a flight row (slot API):
+ * - Start-to-end (right) → toggle in "Мои поездки" (add or remove)
+ * - End-to-start (left) → toggle "Избранное"
+ */
+@Composable
+fun SwipeFlightActionsBox(
+    isFavorite: Boolean,
+    isInTrips: Boolean = false,
+    onToggleTrip: () -> Unit,
+    onToggleFavorite: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    val haptics = LocalHapticFeedback.current
+    val currentToggleTrip by rememberUpdatedState(onToggleTrip)
+    val currentToggleFavorite by rememberUpdatedState(onToggleFavorite)
+    val currentFavorite by rememberUpdatedState(isFavorite)
+    val currentInTrips by rememberUpdatedState(isInTrips)
+    val state = rememberSwipeToDismissBoxState(
+        confirmValueChange = { value ->
+            when (value) {
+                SwipeToDismissBoxValue.StartToEnd -> {
+                    haptics.performHapticFeedback(
+                        if (currentInTrips) HapticFeedbackType.ToggleOff else HapticFeedbackType.Confirm,
+                    )
+                    currentToggleTrip()
+                }
+                SwipeToDismissBoxValue.EndToStart -> {
+                    haptics.performHapticFeedback(
+                        if (currentFavorite) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn,
+                    )
+                    currentToggleFavorite()
+                }
+                SwipeToDismissBoxValue.Settled -> Unit
+            }
+            // Snap back instead of removing the row from search results.
+            false
+        },
+        positionalThreshold = { distance -> distance * 0.35f },
+    )
+    SwipeToDismissBox(
+        state = state,
+        modifier = modifier,
+        backgroundContent = {
+            val colors = MaterialTheme.colorScheme
+            when (state.dismissDirection) {
+                SwipeToDismissBoxValue.StartToEnd -> Box(
+                    Modifier
+                        .fillMaxSize()
+                        .background(if (isInTrips) colors.errorContainer else colors.primaryContainer)
+                        .padding(start = 24.dp),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        val contentColor = if (isInTrips) colors.onErrorContainer else colors.onPrimaryContainer
+                        Icon(
+                            if (isInTrips) Icons.Outlined.DeleteOutline else Icons.Outlined.Luggage,
+                            contentDescription = null,
+                            tint = contentColor,
+                        )
+                        Text(
+                            if (isInTrips) "Убрать из поездок" else "В поездки",
+                            color = contentColor,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Medium,
+                        )
+                    }
+                }
+                SwipeToDismissBoxValue.EndToStart -> Box(
+                    Modifier
+                        .fillMaxSize()
+                        .background(colors.tertiaryContainer)
+                        .padding(end = 24.dp),
+                    contentAlignment = Alignment.CenterEnd,
+                ) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            if (isFavorite) Icons.Outlined.FavoriteBorder else Icons.Filled.Favorite,
+                            contentDescription = null,
+                            tint = colors.onTertiaryContainer,
+                        )
+                        Text(
+                            if (isFavorite) "Убрать" else "В избранное",
+                            color = colors.onTertiaryContainer,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Medium,
+                        )
+                    }
+                }
+                SwipeToDismissBoxValue.Settled -> Box(Modifier.fillMaxSize())
             }
         },
     ) {

@@ -68,18 +68,13 @@ class ResultsViewModelTest {
         assertEquals(2, state.cachedDates.size)
         assertEquals(cheap.flightId, state.bestFlightId)
         assertEquals("Париж", state.originCity)
-        // 2026-11-19 ± 3 days, but never before "today" (2026-11-17); unknown prices stay null.
-        assertEquals(
-            listOf(
-                DateOption("2026-11-17", null),
-                DateOption("2026-11-18", 1_000_000),
-                DateOption("2026-11-19", cheap.priceMinor),
-                DateOption("2026-11-20", null),
-                DateOption("2026-11-21", null),
-                DateOption("2026-11-22", null),
-            ),
-            state.dateStrip,
-        )
+        // Whole month of 2026-11, never before "today" (2026-11-17); unknown prices stay null.
+        assertEquals(14, state.dateStrip.size)
+        assertEquals("2026-11-17", state.dateStrip.first().date)
+        assertEquals("2026-11-30", state.dateStrip.last().date)
+        assertEquals(DateOption("2026-11-18", 1_000_000), state.dateStrip[1])
+        assertEquals(DateOption("2026-11-19", cheap.priceMinor), state.dateStrip[2])
+        assertEquals(null, state.dateStrip[3].lowestPriceMinor)
     }
 
     @Test

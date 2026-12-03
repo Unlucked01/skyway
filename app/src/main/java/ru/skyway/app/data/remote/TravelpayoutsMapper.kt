@@ -76,6 +76,7 @@ object TravelpayoutsMapper {
         query: SearchQuery,
         fetchedAt: Instant,
         airports: Map<String, Airport>,
+        monthResponse: TravelpayoutsResponse? = null,
     ): SearchResult {
         val stamp = fetchedAt.truncatedTo(ChronoUnit.SECONDS).toString()
         if (response.success == false) {
@@ -92,7 +93,7 @@ object TravelpayoutsMapper {
         val cheapestById = LinkedHashMap<String, Flight>()
         var rejected = 0
         for (row in rows) {
-            val flight = runCatching { toFlight(row, query, stamp, airports) }.getOrNull()
+            val flight = runCatching { toFlight(row, query, stamp, airports, exactDateOnly = true) }.getOrNull()
             if (flight == null) {
                 rejected++
                 continue
@@ -104,6 +105,28 @@ object TravelpayoutsMapper {
         }
         if (rows.isNotEmpty() && cheapestById.isEmpty()) throw invalidResponse()
 
+        // Group optional month response by local departure date to prefill neighbouring dates in Room.
+        val neighbouring = LinkedHashMap<String, MutableMap<String, Flight>>()
+        if (monthResponse != null && monthResponse.success != false) {
+            for (row in monthResponse.data.orEmpty()) {
+                val parsed = runCatching { toFlightWithDate(row, query, stamp, airports, exactDateOnly = false) }.getOrNull()
+                    ?: continue
+                val (localDate, flight) = parsed
+                if (localDate == query.date) {
+                    val known = cheapestById[flight.flightId]
+                    if (known == null || flight.priceMinor < known.priceMinor) {
+                        cheapestById[flight.flightId] = flight
+                    }
+                } else {
+                    val byId = neighbouring.getOrPut(localDate) { LinkedHashMap() }
+                    val known = byId[flight.flightId]
+                    if (known == null || flight.priceMinor < known.priceMinor) {
+                        byId[flight.flightId] = flight
+                    }
+                }
+            }
+        }
+
         val sorted = cheapestById.values.sortedBy { it.priceMinor }
         val insights = sorted.firstOrNull()?.let { cheapest ->
             PriceInsights(lowestPriceMinor = cheapest.priceMinor)
@@ -114,6 +137,7 @@ object TravelpayoutsMapper {
             flights = sorted,
             rejectedCount = rejected,
             priceInsights = insights,
+            neighbouringDays = neighbouring.mapValues { (_, byId) -> byId.values.sortedBy { it.priceMinor } },
         )
     }
 
@@ -122,7 +146,16 @@ object TravelpayoutsMapper {
         query: SearchQuery,
         stamp: String,
         airports: Map<String, Airport>,
-    ): Flight {
+        exactDateOnly: Boolean,
+    ): Flight = toFlightWithDate(row, query, stamp, airports, exactDateOnly).second
+
+    private fun toFlightWithDate(
+        row: JsonElement,
+        query: SearchQuery,
+        stamp: String,
+        airports: Map<String, Airport>,
+        exactDateOnly: Boolean,
+    ): Pair<String, Flight> {
         val dto = Wire.json.decodeFromJsonElement<TravelpayoutsFlightRow>(row)
         require(dto.transfers == 0) { "not nonstop" }
         require(dto.price >= 0) { "price" }
@@ -138,7 +171,11 @@ object TravelpayoutsMapper {
 
         val departure = OffsetDateTime.parse(dto.departureAt).toInstant().truncatedTo(ChronoUnit.SECONDS)
         val localDate = departure.atZone(ZoneId.of(origin.timezone)).toLocalDate().toString()
-        require(localDate == query.date) { "date mismatch" }
+        if (exactDateOnly) {
+            require(localDate == query.date) { "date mismatch" }
+        } else {
+            require(localDate.startsWith(query.date.take(7))) { "month mismatch" }
+        }
 
         val arrival = departure.plus(Duration.ofMinutes(durationMinutes.toLong()))
 
@@ -165,7 +202,7 @@ object TravelpayoutsMapper {
         )
         // Ensure every stored flight satisfies QR payload validation rules.
         TripCodec.encode(SavedTrip(PLACEHOLDER_TRIP_ID, flight, stamp))
-        return flight
+        return localDate to flight
     }
 
     private fun invalidResponse() = FlightSourceException(FlightSourceError.InvalidResponse)

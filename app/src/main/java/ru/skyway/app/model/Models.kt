@@ -89,6 +89,8 @@ data class SearchResult(
     val flights: List<Flight>,
     val rejectedCount: Int = 0,
     val priceInsights: PriceInsights? = null,
+    /** Optional flights for other dates of the same route fetched in the same sync (fills date strip cache). */
+    val neighbouringDays: Map<String, List<Flight>> = emptyMap(),
 )
 
 /** What Room currently holds for a query; [fetchedAt] is null when it was never fetched. */

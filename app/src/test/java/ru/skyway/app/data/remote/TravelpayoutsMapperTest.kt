@@ -81,7 +81,7 @@ class TravelpayoutsMapperTest {
                 row(price = 15_000),
                 row(price = 11_000),
                 row(transfers = 1), // rejected: not nonstop
-                row(departureAt = "2026-11-21T09:15:00+01:00"), // rejected: wrong date
+                row(departureAt = "2026-12-01T09:15:00+01:00"), // rejected: wrong month
                 row(originAirport = "AMS"), // rejected: route mismatch
             ),
         )

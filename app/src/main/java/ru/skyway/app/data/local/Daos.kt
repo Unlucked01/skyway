@@ -83,6 +83,27 @@ abstract class FlightDao {
         deleteUnreferencedFlights()
     }
 
+    /** Cached flights of the same route on neighbouring dates (excluding [excludeDate]). */
+    @Transaction
+    @Query(
+        """
+        SELECT f.* FROM flights f
+        INNER JOIN search_results r ON r.flightId = f.flightId
+        INNER JOIN searches s ON s.searchKey = r.searchKey
+        WHERE s.originIata = :originIata AND s.destinationIata = :destinationIata
+            AND s.date BETWEEN :fromDate AND :toDate
+            AND s.date != :excludeDate
+        ORDER BY s.date, r.position
+        """,
+    )
+    abstract fun observeNearbyFlights(
+        originIata: String,
+        destinationIata: String,
+        fromDate: String,
+        toDate: String,
+        excludeDate: String,
+    ): Flow<List<FlightWithAirports>>
+
     /** Cached dates of one route in [fromDate, toDate] with the cheapest offer of each. */
     @Query(
         """
